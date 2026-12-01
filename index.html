@@ -35,6 +35,10 @@
 <meta name="theme-color" content="#000000">
 <meta name="description" content="Earth is gone. Where will you go? A procedural 3D space survival game.">
 <title>Last Exodus</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 /* ================================================================
    STYLES — glass-morphism sci-fi UI
@@ -538,6 +542,7 @@ body.touch #bars{top:calc(46% - 30px);width:150px}
     <button class="btn" id="t-cont">Continue</button>
     <button class="btn" id="t-set">Settings</button>
     <button class="btn" id="t-ctl">Controls</button>
+    <button class="btn orange" id="t-dl">&#11015; Download / Install</button>
   </div>
   <div class="tfoot">Every model, texture and sound is generated in your browser &nbsp;·&nbsp; Headphones recommended</div>
 </div>
@@ -4619,6 +4624,44 @@ const Game = {
 };
 
 // =====================================================================
+// DOWNLOAD / INSTALL (Samsung Internet, Chrome for Android, desktop)
+// =====================================================================
+const Installer = {
+  prompt:null,
+  open(){
+    const samsung = /SamsungBrowser/i.test(navigator.userAgent);
+    UI.openModal(UI.modalHeader('Download / Install', false)+`<div class="mbody">
+      <div class="h3">Option 1 · Install as an app</div>
+      <p class="note">Adds Last Exodus to your home screen and opens it full screen.</p>
+      ${this.prompt ? '<button class="btn primary wide" id="in-app" style="margin-top:10px">Install app</button>' :
+        `<p class="note" style="margin-top:8px;color:#dff">${samsung ? 'In Samsung Internet: tap the <b>≡ menu</b> (bottom right) → <b>Add page to</b> → <b>Home screen</b>.' : 'Open your browser menu (⋮) → <b>Add to Home screen</b> / <b>Install app</b>.'}</p>`}
+      <div class="h3">Option 2 · Download the game file</div>
+      <p class="note">Saves one HTML file (~1 MB) to your phone's <b>Downloads</b>. It works offline: open it from the <b>My Files</b> app → Downloads → tap the file → open with Samsung Internet or Chrome.</p>
+      <button class="btn gold wide" id="in-dl" style="margin-top:10px">⬇ Download last-exodus.html</button>
+      <p class="note" id="in-msg" style="margin-top:8px"></p></div>
+      <footer><button class="btn" data-close>Close</button></footer>`, { id:'install' });
+    const ia = $('in-app'); if (ia) ia.onclick = async () => { try { this.prompt.prompt(); await this.prompt.userChoice; } catch(e){} this.prompt = null; UI.closeModal(); };
+    $('in-dl').onclick = () => this.download();
+  },
+  async download(){
+    const msg = $('in-msg'); msg.textContent = 'Preparing the offline file…';
+    try {
+      const inline = document.getElementById('three-inline');
+      let three = inline && inline.textContent.length > 1000 ? inline.textContent : null;
+      if (!three){ for (const u of ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js','https://unpkg.com/three@0.160.0/build/three.module.min.js']){ try { const r = await fetch(u); if (r.ok){ three = await r.text(); break; } } catch(e){} } }
+      let html = null; try { const r = await fetch(location.href.split('#')[0], { cache:'no-store' }); if (r.ok) html = await r.text(); } catch(e){}
+      if (!html || !three) throw new Error('offline');
+      const marker = /<script type="text\/plain" id="three-inline">[\s\S]*?<\/script>/;
+      html = html.replace(marker, () => '<script type="text/plain" id="three-inline">' + three.replace(/<\/script/gi,'<\\/script') + '<\/script>');
+      const url = URL.createObjectURL(new Blob([html], { type:'text/html' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'last-exodus.html'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      msg.textContent = 'Download started — check your Downloads folder.'; AudioSys.buy();
+    } catch(e){ msg.textContent = 'Could not build the file here (no connection?). You can download last-exodus-standalone.html from the project page instead.'; AudioSys.error(); }
+  },
+};
+
+// =====================================================================
 // BOOT
 // =====================================================================
 let lastT = 0;
@@ -4646,6 +4689,9 @@ function boot(){
   $('t-cont').onclick = () => { AudioSys.resume(); Game.continueGame(); };
   $('t-set').onclick = () => UI.showSettings();
   $('t-ctl').onclick = () => UI.showControls();
+  $('t-dl').onclick = () => Installer.open();
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); Installer.prompt = e; });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   document.addEventListener('visibilitychange', () => {
     if (document.hidden){ if (['OPENING','SHIP_HUB','FLIGHT','SURFACE','LANDING','RETURN'].includes(G.state) && !G.modal && !Photo.active) UI.showPause(); AudioSys.suspend(); }
     else AudioSys.resume();
