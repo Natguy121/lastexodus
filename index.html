@@ -4649,32 +4649,50 @@ const Cloud = {
       const [app, auth, fs] = await Promise.all([import(V+'firebase-app.js'), import(V+'firebase-auth.js'), import(V+'firebase-database.js')]);
       this.fa = auth; this.ff = fs; const a = app.initializeApp(FIREBASE_CONFIG);
       this.auth = auth.getAuth(a); this.db = fs.getDatabase(a); this.ready = true;
-      auth.onAuthStateChanged(this.auth, u => { this.user = u; this.label(); });
+      auth.onAuthStateChanged(this.auth, u => { this.user = u; this.label(); if (u) this.syncOnOpen(); });
     } catch(e){ console.warn('Firebase unavailable', e); }
   },
   label(){ const el = $('t-acc-s'); if (el) el.textContent = this.user ? (this.user.email||'Signed in').split('@')[0] : 'Guest'; },
   ref(){ return this.ff.ref(this.db, 'saves/' + this.user.uid); },
   queue(){ if (!this.user) return; clearTimeout(this.t); this.t = setTimeout(() => this.push(), 2500); },
-  async push(){ if (!this.user) return; try { await this.ff.set(this.ref(), { save: JSON.stringify(S), savedAt: S.savedAt||Date.now(), email: this.user.email||'' }); } catch(e){ console.warn('cloud save failed', e); } },
+  async push(){ if (!this.user) return false;
+    try { await this.ff.set(this.ref(), { save: JSON.stringify(S), savedAt: S.savedAt||Date.now(), day: S.day, money: S.money, trips: S.stats.trips });
+      this.failed = false; return true; }
+    catch(e){ console.warn('cloud save failed', e); if (!this.failed) UI.toast('Cloud sync failed: ' + this.err(e), 'bad', '☁', 6); this.failed = true; return false; } },
+  summary(save){ try { const d = typeof save === 'string' ? JSON.parse(save) : save; return `Day ${d.day||1} · ${U.money(d.money||0)} · ${(d.stats&&d.stats.trips)||0} trips`; } catch(e){ return '?'; } },
+  useCloud(c){ Store.set(SAVE_KEY, c.save); loadGame(); $('t-cont').disabled = !hasSave(); if (G.state !== 'TITLE' && G.state !== 'BOOT') Game.go('SHIP_HUB', {}); },
+  async syncOnOpen(){
+    if (this.opened) return; this.opened = true;
+    try { const c = await this.pull();
+      if (!c) { if (hasSave()) await this.push(); return; }
+      const localAt = (()=>{ try { return JSON.parse(Store.get(SAVE_KEY)||'{}').savedAt||0; } catch(e){ return 0; } })();
+      if (c.savedAt > localAt){ this.useCloud(c); UI.toast('Cloud save loaded','good','☁'); }
+      else if (localAt > c.savedAt) await this.push();
+    } catch(e){ UI.toast('Cloud sync failed: ' + this.err(e), 'bad', '☁', 6); } },
   async pull(){ const d = await this.ff.get(this.ref()); return d.exists() ? d.val() : null; },
   toEmail(u){ const n = String(u||'').trim().toLowerCase(); if (!/^[a-z0-9_.-]{3,20}$/.test(n)) throw { code:'bad-username' }; return n + '@players.lastexodus.game'; },
   async signUp(email, pass){ email = this.toEmail(email); await this.fa.createUserWithEmailAndPassword(this.auth, email, pass); if (!S.savedAt) S.savedAt = Date.now(); await this.push(); return 'Account created — your guest progress is now saved to the cloud.'; },
   async signIn(email, pass){
     email = this.toEmail(email);
     await this.fa.signInWithEmailAndPassword(this.auth, email, pass);
+    this.opened = true;
     const c = await this.pull();
-    if (c && (!S.savedAt || c.savedAt > S.savedAt || !hasSave())){ Store.set(SAVE_KEY, c.save); loadGame(); return 'Signed in — cloud save loaded.'; }
+    if (c && hasSave() && S.flags.openingDone && Math.abs((c.savedAt||0) - (S.savedAt||0)) > 1000){
+      return await new Promise(res => setTimeout(() => UI.confirm('Which save?', `<b>Cloud:</b> ${this.summary(c.save)}<br><b>This device:</b> ${this.summary(S)}<br><br>The one you don't pick will be replaced.`, 'Use cloud save',
+        () => { this.useCloud(c); UI.toast('Cloud save loaded','good','☁'); res(''); }, 'Keep this device', async () => { await this.push(); UI.toast('This device\'s save uploaded','good','☁'); res(''); }), 300)) || 'Signed in.';
+    }
+    if (c){ this.useCloud(c); return 'Signed in — cloud save loaded.'; }
     await this.push(); return 'Signed in — this device\'s progress was uploaded.';
   },
   async signOut(){ await this.push(); await this.fa.signOut(this.auth); },
-  err(e){ const c = (e && e.code)||''; return { 'bad-username':'Username: 3–20 letters, numbers, _ . or -', 'auth/email-already-in-use':'That username is taken — pick another or use Sign in.', 'auth/invalid-email':'That username isn\'t allowed.', 'auth/weak-password':'Password needs at least 6 characters.', 'auth/invalid-credential':'Wrong username or password.', 'auth/wrong-password':'Wrong username or password.', 'auth/user-not-found':'No account with that username.', 'auth/network-request-failed':'No connection.' }[c] || ('Error: ' + (e.message||e)); },
+  err(e){ let c = (e && e.code)||''; if (/PERMISSION_DENIED/i.test(String((e&&e.message)||'')+c)) c = 'PERMISSION_DENIED'; return { 'bad-username':'Username: 3–20 letters, numbers, _ . or -', 'auth/email-already-in-use':'That username is taken — pick another or use Sign in.', 'auth/invalid-email':'That username isn\'t allowed.', 'auth/weak-password':'Password needs at least 6 characters.', 'auth/invalid-credential':'Wrong username or password.', 'auth/wrong-password':'Wrong username or password.', 'auth/user-not-found':'No account with that username.', 'auth/network-request-failed':'No connection.', 'PERMISSION_DENIED':'Database rules block it — re-publish the Realtime Database rules.', 'auth/operation-not-allowed':'Turn on Email/Password in Firebase Authentication.' }[c] || ('Error: ' + (e.message||e)); },
   open(){
     if (!this.configured()){ UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p class="note">Accounts and cloud save are not switched on yet. The developer needs to paste a Firebase config into <b>FIREBASE_CONFIG</b> in index.html (see FIREBASE_SETUP.md). Your progress is still saved on this device.</p></div><footer><button class="btn" data-close>Close</button></footer>`, { id:'account' }); return; }
     if (!this.ready){ UI.toast('Connecting…','info'); this.init().then(() => this.ready && this.open()); return; }
     if (this.user){
       UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p>Signed in as <b>${U.esc((this.user.email||'').split('@')[0])}</b>.</p><p class="note" style="margin-top:8px">Progress syncs to the cloud automatically. Sign in with the same username on any device to continue.</p><p class="note" id="ac-msg"></p></div>
         <footer><button class="btn" id="ac-sync">Sync now</button><button class="btn danger" id="ac-out">Sign out</button></footer>`, { id:'account' });
-      $('ac-sync').onclick = async () => { await this.push(); $('ac-msg').textContent = 'Saved to the cloud.'; };
+      $('ac-sync').onclick = async () => { $('ac-msg').textContent = 'Syncing…'; $('ac-msg').textContent = (await this.push()) ? 'Saved to the cloud ✓ (' + this.summary(S) + ')' : 'Sync failed — see the message above.'; };
       $('ac-out').onclick = async () => { await this.signOut(); UI.closeModal(); UI.toast('Signed out — playing as guest','info'); };
       return;
     }
@@ -4683,7 +4701,7 @@ const Cloud = {
       <input class="namein" id="ac-pw" type="password" placeholder="PASSWORD (6+ characters)" autocomplete="current-password" style="margin-top:10px;font-size:15px;letter-spacing:.05em;text-transform:none">
       <p class="note" id="ac-msg" style="margin-top:10px;min-height:18px"></p></div>
       <footer><button class="btn" id="ac-in">Sign in</button><button class="btn primary" id="ac-up">Create account</button></footer>`, { id:'account' });
-    const go = async (fn) => { const m = $('ac-msg'); m.textContent = 'Please wait…'; try { const r = await fn($('ac-em').value.trim(), $('ac-pw').value); UI.closeModal(); UI.toast(r,'good','☁'); $('t-cont').disabled = !hasSave(); } catch(e){ m.textContent = this.err(e); } };
+    const go = async (fn) => { const m = $('ac-msg'); m.textContent = 'Please wait…'; try { const p = fn($('ac-em').value.trim(), $('ac-pw').value); const r = await p; if (G.modal === 'account') UI.closeModal(); if (r) UI.toast(r,'good','☁'); $('t-cont').disabled = !hasSave(); } catch(e){ m.textContent = this.err(e); } };
     for (const id of ['ac-em','ac-pw']) $(id).onkeydown = e => e.stopPropagation();
     $('ac-up').onclick = () => go((e,p) => this.signUp(e,p)); $('ac-in').onclick = () => go((e,p) => this.signIn(e,p));
   },
