@@ -542,6 +542,7 @@ body.touch #bars{top:calc(46% - 30px);width:150px}
     <button class="btn" id="t-cont">Continue</button>
     <button class="btn" id="t-set">Settings</button>
     <button class="btn" id="t-ctl">Controls</button>
+    <button class="btn" id="t-acc">&#128100; Account · <span id="t-acc-s">Guest</span></button>
     <button class="btn orange" id="t-dl">&#11015; Download / Install</button>
   </div>
   <div class="tfoot">Every model, texture and sound is generated in your browser &nbsp;·&nbsp; Headphones recommended</div>
@@ -1100,6 +1101,7 @@ function defaultSave(){
 let S = defaultSave();
 function saveGame(){
   try { S.savedAt = Date.now(); Store.set(SAVE_KEY, JSON.stringify(S)); } catch(e){ console.warn('save failed', e); }
+  if (typeof Cloud !== 'undefined') Cloud.queue();
 }
 function hasSave(){
   const raw = Store.get(SAVE_KEY); if (!raw) return false;
@@ -2472,7 +2474,7 @@ const UI = {
       ${onSurface?'<button class="btn orange" id="p-ship">Return to ship</button>':''}
       ${G.state==='FLIGHT'||G.state==='RETURN'||G.state==='LANDING'||G.state==='OPENING'?'<button class="btn" id="p-skip">Skip cinematic / event</button>':''}
       <button class="btn" id="p-set">Settings</button><button class="btn" id="p-ctl">Controls</button><button class="btn" id="p-log">Log &amp; achievements</button>
-      <button class="btn" id="p-save">Save game</button><button class="btn danger" id="p-quit">Save &amp; quit to title</button></div>
+      <button class="btn" id="p-save">Save game</button><button class="btn" id="p-acc">Account &amp; cloud save</button><button class="btn danger" id="p-quit">Save &amp; quit to title</button></div>
       <p class="note" style="margin-top:14px;text-align:center">Ship: ${U.esc(S.shipName||'unnamed')} · Day ${S.day} · NG+${S.ngPlus}</p></div>`,
       { id:'pause', onClose: () => { G.paused = false; Game.resumeLock(); } });
     $('p-res').onclick = () => this.closeModal();
@@ -2481,6 +2483,7 @@ const UI = {
     $('p-set').onclick = () => this.showSettings(true);
     $('p-ctl').onclick = () => this.showControls(true);
     $('p-log').onclick = () => this.showLog('ach', true);
+    $('p-acc').onclick = () => { this.closeModal(true); G.paused = false; Cloud.open(); };
     $('p-save').onclick = () => { saveGame(); this.toast('Game saved','good','💾'); };
     $('p-quit').onclick = () => { saveGame(); this.closeModal(true); G.paused = false; Game.go('TITLE'); };
   },
@@ -4630,6 +4633,61 @@ const Game = {
 };
 
 // =====================================================================
+// ACCOUNTS & CLOUD SAVE (Firebase). Guests play with a local save; creating
+// an account uploads that save, so no progress is lost.
+// Paste your Firebase web config below (see FIREBASE_SETUP.md).
+// =====================================================================
+const FIREBASE_CONFIG = {
+  apiKey: "", authDomain: "", projectId: "", appId: "",
+};
+const Cloud = {
+  user:null, ready:false, t:null,
+  configured(){ return !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId); },
+  async init(){
+    if (!this.configured() || this.ready) return; const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    try {
+      const [app, auth, fs] = await Promise.all([import(V+'firebase-app.js'), import(V+'firebase-auth.js'), import(V+'firebase-firestore.js')]);
+      this.fa = auth; this.ff = fs; const a = app.initializeApp(FIREBASE_CONFIG);
+      this.auth = auth.getAuth(a); this.db = fs.getFirestore(a); this.ready = true;
+      auth.onAuthStateChanged(this.auth, u => { this.user = u; this.label(); });
+    } catch(e){ console.warn('Firebase unavailable', e); }
+  },
+  label(){ const el = $('t-acc-s'); if (el) el.textContent = this.user ? (this.user.email||'Signed in').split('@')[0] : 'Guest'; },
+  ref(){ return this.ff.doc(this.db, 'saves', this.user.uid); },
+  queue(){ if (!this.user) return; clearTimeout(this.t); this.t = setTimeout(() => this.push(), 2500); },
+  async push(){ if (!this.user) return; try { await this.ff.setDoc(this.ref(), { save: JSON.stringify(S), savedAt: S.savedAt||Date.now(), email: this.user.email||'' }); } catch(e){ console.warn('cloud save failed', e); } },
+  async pull(){ const d = await this.ff.getDoc(this.ref()); return d.exists() ? d.data() : null; },
+  async signUp(email, pass){ await this.fa.createUserWithEmailAndPassword(this.auth, email, pass); if (!S.savedAt) S.savedAt = Date.now(); await this.push(); return 'Account created — your guest progress is now saved to the cloud.'; },
+  async signIn(email, pass){
+    await this.fa.signInWithEmailAndPassword(this.auth, email, pass);
+    const c = await this.pull();
+    if (c && (!S.savedAt || c.savedAt > S.savedAt || !hasSave())){ Store.set(SAVE_KEY, c.save); loadGame(); return 'Signed in — cloud save loaded.'; }
+    await this.push(); return 'Signed in — this device\'s progress was uploaded.';
+  },
+  async signOut(){ await this.push(); await this.fa.signOut(this.auth); },
+  err(e){ const c = (e && e.code)||''; return { 'auth/email-already-in-use':'That email already has an account — use Sign in.', 'auth/invalid-email':'That email address looks wrong.', 'auth/weak-password':'Password needs at least 6 characters.', 'auth/invalid-credential':'Wrong email or password.', 'auth/wrong-password':'Wrong email or password.', 'auth/user-not-found':'No account with that email.', 'auth/network-request-failed':'No connection.' }[c] || ('Error: ' + (e.message||e)); },
+  open(){
+    if (!this.configured()){ UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p class="note">Accounts and cloud save are not switched on yet. The developer needs to paste a Firebase config into <b>FIREBASE_CONFIG</b> in index.html (see FIREBASE_SETUP.md). Your progress is still saved on this device.</p></div><footer><button class="btn" data-close>Close</button></footer>`, { id:'account' }); return; }
+    if (!this.ready){ UI.toast('Connecting…','info'); this.init().then(() => this.ready && this.open()); return; }
+    if (this.user){
+      UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p>Signed in as <b>${U.esc(this.user.email||'')}</b>.</p><p class="note" style="margin-top:8px">Progress syncs to the cloud automatically. Sign in with the same email on any device to continue.</p><p class="note" id="ac-msg"></p></div>
+        <footer><button class="btn" id="ac-sync">Sync now</button><button class="btn danger" id="ac-out">Sign out</button></footer>`, { id:'account' });
+      $('ac-sync').onclick = async () => { await this.push(); $('ac-msg').textContent = 'Saved to the cloud.'; };
+      $('ac-out').onclick = async () => { await this.signOut(); UI.closeModal(); UI.toast('Signed out — playing as guest','info'); };
+      return;
+    }
+    UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p class="note">Playing as <b>Guest</b>. Create an account to keep your progress safe and play on other devices — <b>nothing you've done so far is lost.</b></p>
+      <input class="namein" id="ac-em" type="email" placeholder="EMAIL" autocomplete="email" style="margin-top:14px;font-size:15px;letter-spacing:.05em;text-transform:none">
+      <input class="namein" id="ac-pw" type="password" placeholder="PASSWORD (6+ characters)" autocomplete="current-password" style="margin-top:10px;font-size:15px;letter-spacing:.05em;text-transform:none">
+      <p class="note" id="ac-msg" style="margin-top:10px;min-height:18px"></p></div>
+      <footer><button class="btn" id="ac-in">Sign in</button><button class="btn primary" id="ac-up">Create account</button></footer>`, { id:'account' });
+    const go = async (fn) => { const m = $('ac-msg'); m.textContent = 'Please wait…'; try { const r = await fn($('ac-em').value.trim(), $('ac-pw').value); UI.closeModal(); UI.toast(r,'good','☁'); $('t-cont').disabled = !hasSave(); } catch(e){ m.textContent = this.err(e); } };
+    for (const id of ['ac-em','ac-pw']) $(id).onkeydown = e => e.stopPropagation();
+    $('ac-up').onclick = () => go((e,p) => this.signUp(e,p)); $('ac-in').onclick = () => go((e,p) => this.signIn(e,p));
+  },
+};
+
+// =====================================================================
 // DOWNLOAD / INSTALL (Samsung Internet, Chrome for Android, desktop)
 // =====================================================================
 const Installer = {
@@ -4696,6 +4754,8 @@ function boot(){
   $('t-set').onclick = () => UI.showSettings();
   $('t-ctl').onclick = () => UI.showControls();
   $('t-dl').onclick = () => Installer.open();
+  $('t-acc').onclick = () => Cloud.open();
+  Cloud.init();
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); Installer.prompt = e; });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   document.addEventListener('visibilitychange', () => {
