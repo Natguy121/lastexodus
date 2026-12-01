@@ -4663,27 +4663,29 @@ const Cloud = {
   queue(){ if (!this.user) return; clearTimeout(this.t); this.t = setTimeout(() => this.push(), 2500); },
   async push(){ if (!this.user) return; try { await this.ff.set(this.ref(), { save: JSON.stringify(S), savedAt: S.savedAt||Date.now(), email: this.user.email||'' }); } catch(e){ console.warn('cloud save failed', e); } },
   async pull(){ const d = await this.ff.get(this.ref()); return d.exists() ? d.val() : null; },
-  async signUp(email, pass){ await this.fa.createUserWithEmailAndPassword(this.auth, email, pass); if (!S.savedAt) S.savedAt = Date.now(); await this.push(); return 'Account created — your guest progress is now saved to the cloud.'; },
+  toEmail(u){ const n = String(u||'').trim().toLowerCase(); if (!/^[a-z0-9_.-]{3,20}$/.test(n)) throw { code:'bad-username' }; return n + '@players.lastexodus.game'; },
+  async signUp(email, pass){ email = this.toEmail(email); await this.fa.createUserWithEmailAndPassword(this.auth, email, pass); if (!S.savedAt) S.savedAt = Date.now(); await this.push(); return 'Account created — your guest progress is now saved to the cloud.'; },
   async signIn(email, pass){
+    email = this.toEmail(email);
     await this.fa.signInWithEmailAndPassword(this.auth, email, pass);
     const c = await this.pull();
     if (c && (!S.savedAt || c.savedAt > S.savedAt || !hasSave())){ Store.set(SAVE_KEY, c.save); loadGame(); return 'Signed in — cloud save loaded.'; }
     await this.push(); return 'Signed in — this device\'s progress was uploaded.';
   },
   async signOut(){ await this.push(); await this.fa.signOut(this.auth); },
-  err(e){ const c = (e && e.code)||''; return { 'auth/email-already-in-use':'That email already has an account — use Sign in.', 'auth/invalid-email':'That email address looks wrong.', 'auth/weak-password':'Password needs at least 6 characters.', 'auth/invalid-credential':'Wrong email or password.', 'auth/wrong-password':'Wrong email or password.', 'auth/user-not-found':'No account with that email.', 'auth/network-request-failed':'No connection.' }[c] || ('Error: ' + (e.message||e)); },
+  err(e){ const c = (e && e.code)||''; return { 'bad-username':'Username: 3–20 letters, numbers, _ . or -', 'auth/email-already-in-use':'That username is taken — pick another or use Sign in.', 'auth/invalid-email':'That username isn\'t allowed.', 'auth/weak-password':'Password needs at least 6 characters.', 'auth/invalid-credential':'Wrong username or password.', 'auth/wrong-password':'Wrong username or password.', 'auth/user-not-found':'No account with that username.', 'auth/network-request-failed':'No connection.' }[c] || ('Error: ' + (e.message||e)); },
   open(){
     if (!this.configured()){ UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p class="note">Accounts and cloud save are not switched on yet. The developer needs to paste a Firebase config into <b>FIREBASE_CONFIG</b> in index.html (see FIREBASE_SETUP.md). Your progress is still saved on this device.</p></div><footer><button class="btn" data-close>Close</button></footer>`, { id:'account' }); return; }
     if (!this.ready){ UI.toast('Connecting…','info'); this.init().then(() => this.ready && this.open()); return; }
     if (this.user){
-      UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p>Signed in as <b>${U.esc(this.user.email||'')}</b>.</p><p class="note" style="margin-top:8px">Progress syncs to the cloud automatically. Sign in with the same email on any device to continue.</p><p class="note" id="ac-msg"></p></div>
+      UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p>Signed in as <b>${U.esc((this.user.email||'').split('@')[0])}</b>.</p><p class="note" style="margin-top:8px">Progress syncs to the cloud automatically. Sign in with the same username on any device to continue.</p><p class="note" id="ac-msg"></p></div>
         <footer><button class="btn" id="ac-sync">Sync now</button><button class="btn danger" id="ac-out">Sign out</button></footer>`, { id:'account' });
       $('ac-sync').onclick = async () => { await this.push(); $('ac-msg').textContent = 'Saved to the cloud.'; };
       $('ac-out').onclick = async () => { await this.signOut(); UI.closeModal(); UI.toast('Signed out — playing as guest','info'); };
       return;
     }
     UI.openModal(UI.modalHeader('Account', false)+`<div class="mbody"><p class="note">Playing as <b>Guest</b>. Create an account to keep your progress safe and play on other devices — <b>nothing you've done so far is lost.</b></p>
-      <input class="namein" id="ac-em" type="email" placeholder="EMAIL" autocomplete="email" style="margin-top:14px;font-size:15px;letter-spacing:.05em;text-transform:none">
+      <input class="namein" id="ac-em" type="text" placeholder="USERNAME" autocomplete="username" autocapitalize="none" spellcheck="false" style="margin-top:14px;font-size:15px;letter-spacing:.05em;text-transform:none">
       <input class="namein" id="ac-pw" type="password" placeholder="PASSWORD (6+ characters)" autocomplete="current-password" style="margin-top:10px;font-size:15px;letter-spacing:.05em;text-transform:none">
       <p class="note" id="ac-msg" style="margin-top:10px;min-height:18px"></p></div>
       <footer><button class="btn" id="ac-in">Sign in</button><button class="btn primary" id="ac-up">Create account</button></footer>`, { id:'account' });
