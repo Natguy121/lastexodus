@@ -4720,13 +4720,14 @@ const Installer = {
   prompt:null,
   open(){
     const samsung = /SamsungBrowser/i.test(navigator.userAgent);
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     UI.openModal(UI.modalHeader('Download / Install', false)+`<div class="mbody">
       <div class="h3">Option 1 · Install as an app</div>
       <p class="note">Adds Last Exodus to your home screen and opens it full screen.</p>
       ${this.prompt ? '<button class="btn primary wide" id="in-app" style="margin-top:10px">Install app</button>' :
-        `<p class="note" style="margin-top:8px;color:#dff">${samsung ? 'In Samsung Internet: tap the <b>≡ menu</b> (bottom right) → <b>Add page to</b> → <b>Home screen</b>.' : 'Open your browser menu (⋮) → <b>Add to Home screen</b> / <b>Install app</b>.'}</p>`}
+        `<p class="note" style="margin-top:8px;color:#dff">${ios ? 'Tap the <b>Share</b> icon (square with an arrow ↑), then <b>More</b>, then <b>Add to Home Screen</b>.' : samsung ? 'In Samsung Internet: tap the <b>≡ menu</b> (bottom right) → <b>Add page to</b> → <b>Home screen</b>.' : 'Open your browser menu (⋮) → <b>Add to Home screen</b> / <b>Install app</b>.'}</p>`}
       <div class="h3">Option 2 · Download the game file</div>
-      <p class="note">Saves one HTML file (~1 MB) to your phone's <b>Downloads</b>. It works offline: open it from the <b>My Files</b> app → Downloads → tap the file → open with Samsung Internet or Chrome.</p>
+      <p class="note">Saves one HTML file (~1 MB) to your phone's <b>Downloads</b>. It works offline: ${ios ? 'it is saved in the <b>Files</b> app → Downloads; tap it to play.' : 'open it from the <b>My Files</b> app → Downloads → tap the file → open with Samsung Internet or Chrome.'}</p>
       <button class="btn gold wide" id="in-dl" style="margin-top:10px">⬇ Download last-exodus.html</button>
       <p class="note" id="in-msg" style="margin-top:8px"></p></div>
       <footer><button class="btn" data-close>Close</button></footer>`, { id:'install' });
