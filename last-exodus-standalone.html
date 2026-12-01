@@ -4640,6 +4640,7 @@ const Game = {
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBhy_Q1IxhTVarq_Ud1tlorFsosYDKVKuk",
   authDomain: "last-exodus.firebaseapp.com",
+  databaseURL: "https://last-exodus-default-rtdb.firebaseio.com",
   projectId: "last-exodus",
   storageBucket: "last-exodus.firebasestorage.app",
   messagingSenderId: "597805921562",
@@ -4651,17 +4652,17 @@ const Cloud = {
   async init(){
     if (!this.configured() || this.ready) return; const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
     try {
-      const [app, auth, fs] = await Promise.all([import(V+'firebase-app.js'), import(V+'firebase-auth.js'), import(V+'firebase-firestore.js')]);
+      const [app, auth, fs] = await Promise.all([import(V+'firebase-app.js'), import(V+'firebase-auth.js'), import(V+'firebase-database.js')]);
       this.fa = auth; this.ff = fs; const a = app.initializeApp(FIREBASE_CONFIG);
-      this.auth = auth.getAuth(a); this.db = fs.getFirestore(a); this.ready = true;
+      this.auth = auth.getAuth(a); this.db = fs.getDatabase(a); this.ready = true;
       auth.onAuthStateChanged(this.auth, u => { this.user = u; this.label(); });
     } catch(e){ console.warn('Firebase unavailable', e); }
   },
   label(){ const el = $('t-acc-s'); if (el) el.textContent = this.user ? (this.user.email||'Signed in').split('@')[0] : 'Guest'; },
-  ref(){ return this.ff.doc(this.db, 'saves', this.user.uid); },
+  ref(){ return this.ff.ref(this.db, 'saves/' + this.user.uid); },
   queue(){ if (!this.user) return; clearTimeout(this.t); this.t = setTimeout(() => this.push(), 2500); },
-  async push(){ if (!this.user) return; try { await this.ff.setDoc(this.ref(), { save: JSON.stringify(S), savedAt: S.savedAt||Date.now(), email: this.user.email||'' }); } catch(e){ console.warn('cloud save failed', e); } },
-  async pull(){ const d = await this.ff.getDoc(this.ref()); return d.exists() ? d.data() : null; },
+  async push(){ if (!this.user) return; try { await this.ff.set(this.ref(), { save: JSON.stringify(S), savedAt: S.savedAt||Date.now(), email: this.user.email||'' }); } catch(e){ console.warn('cloud save failed', e); } },
+  async pull(){ const d = await this.ff.get(this.ref()); return d.exists() ? d.val() : null; },
   async signUp(email, pass){ await this.fa.createUserWithEmailAndPassword(this.auth, email, pass); if (!S.savedAt) S.savedAt = Date.now(); await this.push(); return 'Account created — your guest progress is now saved to the cloud.'; },
   async signIn(email, pass){
     await this.fa.signInWithEmailAndPassword(this.auth, email, pass);
