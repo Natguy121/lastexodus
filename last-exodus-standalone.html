@@ -542,6 +542,7 @@ body.touch #bars{top:calc(46% - 30px);width:150px}
     <button class="btn" id="t-cont">Continue</button>
     <button class="btn" id="t-set">Settings</button>
     <button class="btn" id="t-ctl">Controls</button>
+    <button class="btn" id="t-mp">&#128101; Multiplayer</button>
     <button class="btn" id="t-acc">&#128100; Account · <span id="t-acc-s">Guest</span></button>
     <button class="btn orange" id="t-dl">&#11015; Download / Install</button>
   </div>
@@ -1100,15 +1101,17 @@ function defaultSave(){
 }
 let S = defaultSave();
 function saveGame(){
+  if (typeof MP !== 'undefined' && MP.active && !MP.host) return; // guests play on the host's progress
   try { S.savedAt = Date.now(); Store.set(SAVE_KEY, JSON.stringify(S)); } catch(e){ console.warn('save failed', e); }
   if (typeof Cloud !== 'undefined') Cloud.queue();
+  if (typeof MP !== 'undefined' && MP.active && MP.host) MP.pushSave();
 }
 function hasSave(){
   const raw = Store.get(SAVE_KEY); if (!raw) return false;
   try { const d = JSON.parse(raw); return !!(d && d.flags && d.flags.openingDone); } catch(e){ return false; }
 }
-function loadGame(){
-  const raw = Store.get(SAVE_KEY); if (!raw) return false;
+function loadGame(){ const raw = Store.get(SAVE_KEY); if (!raw) return false; return loadFromString(raw); }
+function loadFromString(raw){
   try {
     const d = JSON.parse(raw), def = defaultSave();
     S = Object.assign(def, d);
@@ -2474,7 +2477,7 @@ const UI = {
       ${onSurface?'<button class="btn orange" id="p-ship">Return to ship</button>':''}
       ${G.state==='FLIGHT'||G.state==='RETURN'||G.state==='LANDING'||G.state==='OPENING'?'<button class="btn" id="p-skip">Skip cinematic / event</button>':''}
       <button class="btn" id="p-set">Settings</button><button class="btn" id="p-ctl">Controls</button><button class="btn" id="p-log">Log &amp; achievements</button>
-      <button class="btn" id="p-save">Save game</button><button class="btn" id="p-acc">Account &amp; cloud save</button><button class="btn danger" id="p-quit">Save &amp; quit to title</button></div>
+      <button class="btn" id="p-save">Save game</button><button class="btn" id="p-acc">Account &amp; cloud save</button>${MP.active?'<button class="btn orange" id="p-mp">Multiplayer room '+MP.code+'</button>':''}<button class="btn danger" id="p-quit">Save &amp; quit to title</button></div>
       <p class="note" style="margin-top:14px;text-align:center">Ship: ${U.esc(S.shipName||'unnamed')} · Day ${S.day} · NG+${S.ngPlus}</p></div>`,
       { id:'pause', onClose: () => { G.paused = false; Game.resumeLock(); } });
     $('p-res').onclick = () => this.closeModal();
@@ -2483,6 +2486,7 @@ const UI = {
     $('p-set').onclick = () => this.showSettings(true);
     $('p-ctl').onclick = () => this.showControls(true);
     $('p-log').onclick = () => this.showLog('ach', true);
+    if ($('p-mp')) $('p-mp').onclick = () => { this.closeModal(true); G.paused = false; MP.open(); };
     $('p-acc').onclick = () => { this.closeModal(true); G.paused = false; Cloud.open(); };
     $('p-save').onclick = () => { saveGame(); this.toast('Game saved','good','💾'); };
     $('p-quit').onclick = () => { saveGame(); this.closeModal(true); G.paused = false; Game.go('TITLE'); };
@@ -2652,6 +2656,7 @@ const Fuel = {
   flightSeconds(p, speed){ return 14 + 30*(10-speed)/9 + 4*U.clamp(Math.log10(this.effDist(p)/100), 0, 2); },
   refillCost(){ return Math.ceil(Math.max(0, this.capacity() - S.fuel) * CFG.fuels[S.fuelLvl].unit); },
   refill(){
+    if (MP.guestBlock()) return;
     const cap = this.capacity(), missing = cap - S.fuel, unit = CFG.fuels[S.fuelLvl].unit;
     if (missing < 1){ UI.toast('Tank is already full','info','⛽'); return; }
     const cost = this.refillCost();
@@ -2850,6 +2855,7 @@ const Upgrades = {
       c.addEventListener('mouseenter', show); c.addEventListener('click', show); });
   },
   buy(spec){
+    if (MP.guestBlock()) return;
     const [kind, a, b] = spec.split(':'); let item, i = +a;
     if (kind === 'tool'){ i = +b; item = CFG.tools[a][i]; if (S.tools[a] !== i) return; }
     else { item = { fuel:CFG.fuels, tank:CFG.tank, engine:CFG.engine, suit:CFG.suits }[kind][i]; const cur = { fuel:S.fuelLvl, tank:S.tankLvl, engine:S.engineLvl, suit:S.suitLvl }[kind]; if (i !== cur+1) return; }
@@ -2894,6 +2900,7 @@ const Sell = {
     body.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => this.sell(S.storage.filter(id => id === b.dataset.sell), b));
   },
   sell(ids, btn){
+    if (MP.guestBlock()) return;
     if (!ids.length) return;
     const total = Inventory.value(ids);
     for (const id of ids){ const k = S.storage.indexOf(id); if (k >= 0) S.storage.splice(k,1); }
@@ -4232,7 +4239,7 @@ const PlanetScene = {
     UI.compass(head, shipAng, (this.compassRocks||[]).slice(0,6).map(r => Math.atan2(r.x - pl.pos.x, -(r.z - pl.pos.z))), this.compassJitter||0);
   },
   collect(r){
-    r.alive = false; r.shrink = 0; S.cargo.push(r.id); S.stats.samples++; this.target = null;
+    r.alive = false; r.shrink = 0; S.cargo.push(r.id); S.stats.samples++; this.target = null; if (MP.active && !MP.host) MP.deposit(r.id);
     const rk = ROCKS[r.id]; AudioSys.chime(r.tier); AudioSys.setLoop('drill', 0, 0.05);
     this.sparks.burst(V3(r.x, r.y+0.4, r.z), 40, { color:new THREE.Color(rk.color).multiplyScalar(2.5), speed:4, size:0.12, life:0.9, g:3, up:1 });
     UI.toast(`+ <b>${rk.name}</b> · ${U.money(Market.price(rk.id))}`, r.tier === 2 ? 'gold' : r.tier === 1 ? 'good' : 'info', r.tier === 2 ? '💎' : '🪨', 2.4);
@@ -4558,6 +4565,7 @@ const Game = {
     this.go('SHIP_HUB', { fromOpening:true });
   },
   startTrip(p, speed){
+    if (typeof MP !== 'undefined' && !MP.beforeTrip(p, speed)) return;
     G.trip = { planet:p.id, speed, cost:Fuel.cost(p,speed), days:Fuel.days(p,speed), hull:100, events:[], samples:0, rare:0, value:0, outcome:'ok' };
     S.cargo = [];
     if (speed >= 10) Achievements.unlock('warp');
@@ -4630,6 +4638,160 @@ const Game = {
     if (HubScene.scene) HubScene.updateLocker();
   },
   applyFov(){ for (const sc of [HubScene, OpeningScene, PlanetScene]) if (sc.camera){ sc.camera.fov = Settings.fov; sc.camera.updateProjectionMatrix(); } },
+};
+
+// =====================================================================
+// MULTIPLAYER ROOMS (Firebase Realtime Database)
+// One player's progress is chosen in the lobby; that player becomes the host
+// (flies, spends, sells). Everyone sees each other in the ship and on planets,
+// and samples anyone collects go into the host's save. Leaving restores your own.
+// =====================================================================
+const MP = {
+  active:false, code:null, room:null, host:false, remote:{}, avatars:{}, t:0, lastTrip:null, saveAt:0, pending:null, unsubs:[],
+  db(){ return Cloud.ff; },
+  uid(){ return Cloud.user && Cloud.user.uid; },
+  name(){ return ((Cloud.user && Cloud.user.email)||'player').split('@')[0]; },
+  r(p){ return this.db().ref(Cloud.db, 'rooms/' + this.code + (p ? '/' + p : '')); },
+  guestBlock(){ if (this.active && !this.host){ UI.toast(`Only ${this.hostName()} (the host) can spend or sell — it's their progress.`,'warn','👥'); AudioSys.error(); return true; } return false; },
+  hostName(){ const r = this.room; return (r && r.players && r.players[r.host] && r.players[r.host].name) || 'the host'; },
+  myLocalSave(){ return Store.get(SAVE_KEY) || JSON.stringify(defaultSave()); },
+  open(){
+    if (!Cloud.configured()){ UI.toast('Multiplayer needs Firebase set up','warn'); return; }
+    if (!Cloud.ready){ UI.toast('Connecting…','info'); Cloud.init().then(() => Cloud.ready && this.open()); return; }
+    if (!Cloud.user){ UI.toast('Sign in or create an account first — multiplayer uses your username','info','👤'); Cloud.open(); return; }
+    if (this.code){ this.renderRoom(); return; }
+    UI.openModal(UI.modalHeader('Multiplayer', false)+`<div class="mbody">
+      <p class="note">Play together in real time. In the lobby you choose <b>whose progress</b> the crew continues with — that player runs the ship. Your own save is never touched.</p>
+      <button class="btn primary wide" id="mp-new" style="margin-top:14px">Create a room</button>
+      <div class="h3">Join a friend</div>
+      <input class="namein" id="mp-code" maxlength="4" placeholder="ROOM CODE" autocomplete="off" autocapitalize="characters">
+      <button class="btn wide" id="mp-join" style="margin-top:10px">Join room</button><p class="note" id="mp-msg" style="margin-top:8px"></p></div>`, { id:'mp' });
+    $('mp-code').onkeydown = e => e.stopPropagation();
+    $('mp-new').onclick = () => this.create().catch(e => $('mp-msg').textContent = Cloud.err(e));
+    $('mp-join').onclick = () => this.join($('mp-code').value.trim().toUpperCase()).catch(e => $('mp-msg').textContent = Cloud.err(e));
+  },
+  async create(){
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let code = ''; for (let i=0;i<4;i++) code += A[(Math.random()*A.length)|0];
+    this.code = code; await this.db().set(this.r(), { host:this.uid(), owner:this.uid(), created:Date.now(), started:false });
+    await this.join(code);
+  },
+  async join(code){
+    if (!/^[A-Z]{4}$/.test(code)){ $('mp-msg').textContent = 'Room codes are 4 letters.'; return; }
+    this.code = code; const snap = await this.db().get(this.r());
+    if (!snap.exists()){ this.code = null; $('mp-msg').textContent = 'No room with that code.'; return; }
+    const D = this.db(), me = this.uid();
+    await D.set(this.r('players/' + me), { name:this.name(), summary:Cloud.summary(this.myLocalSave()), save:this.myLocalSave(), joined:Date.now() });
+    D.onDisconnect(this.r('players/' + me)).remove(); D.onDisconnect(this.r('pos/' + me)).remove();
+    this.unsubs.push(D.onValue(this.r(), s => this.onRoom(s.val())));
+    this.unsubs.push(D.onValue(this.r('pos'), s => { this.remote = s.val() || {}; }));
+    this.renderRoom();
+  },
+  renderRoom(){
+    const r = this.room || {}, me = this.uid(), isOwner = r.owner === me, players = r.players || {};
+    const list = Object.entries(players).map(([id,p]) => `<div class="ach ${r.chosen===id?'got':''}"><div class="ai">${r.host===id?'⭐':'🧑‍🚀'}</div><div style="flex:1"><div class="an">${U.esc(p.name)}${id===me?' (you)':''}</div><div class="ad">${U.esc(p.summary||'')}</div></div>
+      ${!r.started && isOwner ? `<button class="btn sm ${r.chosen===id?'primary':''}" data-choose="${id}">${r.chosen===id?'CHOSEN':'USE THIS'}</button>` : ''}</div>`).join('');
+    const html = UI.modalHeader('Room ' + this.code, false)+`<div class="mbody"><p class="note">Share the code <b style="font-size:18px;letter-spacing:.3em;color:#fff">${this.code}</b> with friends.</p>
+      <div class="h3">Crew</div>${list || '<div class="note">Waiting…</div>'}
+      <p class="note" style="margin-top:10px">${r.started ? `Playing on <b>${U.esc((players[r.chosen]||{}).name||'?')}</b>'s progress. Host: <b>${U.esc(this.hostName())}</b>.` : isOwner ? 'Pick whose progress the crew continues with, then start.' : 'Waiting for the room owner to choose whose progress to use…'}</p></div>
+      <footer><button class="btn danger" id="mp-leave">Leave room</button>${!r.started && isOwner ? `<button class="btn primary" id="mp-start" ${r.chosen && players[r.chosen] ? '' : 'disabled'}>Start</button>` : `<button class="btn" data-close>Close</button>`}</footer>`;
+    if (G.modal === 'mp-room'){ UI.el.modals.firstElementChild.innerHTML = html; UI.el.modals.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.closeModal()); }
+    else UI.openModal(html, { id:'mp-room' });
+    document.querySelectorAll('[data-choose]').forEach(b => b.onclick = () => this.db().update(this.r(), { chosen:b.dataset.choose }));
+    $('mp-leave').onclick = () => this.leave();
+    const st = $('mp-start'); if (st) st.onclick = () => this.db().update(this.r(), { started:true, host:r.chosen });
+  },
+  onRoom(r){
+    if (!r){ if (this.code){ UI.toast('The room was closed','warn','👥'); this.leave(true); } return; }
+    this.room = r; const me = this.uid();
+    if (!r.players || !r.players[me]) return;
+    if (G.modal === 'mp-room') this.renderRoom();
+    if (r.started && !this.active) this.begin();
+    if (!this.active) return;
+    const wasHost = this.host; this.host = r.host === me;
+    if (this.host && !wasHost){ this.listenDeposits(); }
+    if (r.host && !r.players[r.host]){ UI.toast('The host left — room closed','warn','👥'); this.leave(); return; }
+    if (!this.host && r.save && r.saveAt !== this.saveAt){ this.saveAt = r.saveAt; this.pending = r.save; }
+    if (!this.host && r.trip && r.trip.id !== this.lastTrip){ this.lastTrip = r.trip.id; this.follow(r.trip); }
+  },
+  begin(){
+    const r = this.room, me = this.uid(); this.active = true; this.host = r.host === me; this.lastTrip = r.trip ? r.trip.id : null;
+    if (this.host){ loadGame(); Inventory.stow(); this.listenDeposits(); this.pushSave(true); }
+    else { const p = r.players[r.chosen]; loadFromString(r.save || p.save); S.cargo = []; }
+    Game.applySuit(); if (G.modal) UI.closeModal(true);
+    UI.toast(this.host ? 'You are the host — the crew is playing on your progress.' : `Joined ${U.esc(this.hostName())}'s ship.`,'gold','👥',5);
+    Game.go('SHIP_HUB', { arrival:[{ who:'COMMANDER VOSS', text: this.host ? 'More hands on deck. Good. You call the destinations.' : `Welcome aboard. ${this.hostName()} has the helm — stick together out there.` }] });
+  },
+  listenDeposits(){
+    if (this._dep) return; const D = this.db();
+    this._dep = D.onChildAdded(this.r('deposits'), s => { const d = s.val(); D.remove(s.ref); if (!d || !ROCKS[d.id]) return;
+      S.storage.push(d.id); S.stats.samples++; UI.toast(`${U.esc(d.by)} found <b>${ROCKS[d.id].name}</b>`,'good','👥',2.4); saveGame(); });
+    this.unsubs.push(this._dep);
+  },
+  deposit(id){ this.db().push(this.r('deposits'), { id, by:this.name() }); },
+  pushSave(now){
+    if (!this.active || !this.host) return; clearTimeout(this._ps);
+    const go = () => this.db().update(this.r(), { save:JSON.stringify(S), saveAt:Date.now() }).catch(e => console.warn(e));
+    if (now) go(); else this._ps = setTimeout(go, 800);
+  },
+  beforeTrip(p, speed){
+    if (!this.active) return true;
+    if (!this.host){ UI.toast(`Only ${U.esc(this.hostName())} can set course. Wait for launch!`,'warn','👥'); return false; }
+    this.db().update(this.r(), { trip:{ planet:p.id, speed, id:Date.now() } }); return true;
+  },
+  follow(t){
+    if (!['SHIP_HUB','NAVIGATION','SELL','UPGRADE'].includes(G.state)){ UI.toast('The host launched — you\'ll join the next trip','info','👥'); return; }
+    const p = PLANET[t.planet]; if (!p) return;
+    if (this.pending){ loadFromString(this.pending); this.pending = null; }
+    if (G.modal) UI.closeModal(true);
+    UI.toast(`${U.esc(this.hostName())} launched for ${p.name}!`,'gold','🚀');
+    G.trip = { planet:p.id, speed:t.speed, cost:Fuel.cost(p,t.speed), days:Fuel.days(p,t.speed), hull:100, events:[], samples:0, rare:0, value:0, outcome:'ok' };
+    S.cargo = []; S.fuel = Math.max(S.fuel, G.trip.cost + 1);
+    Game.go('FLIGHT', { mode:'out' });
+  },
+  async leave(silent){
+    const D = this.db(), me = this.uid(), code = this.code, wasActive = this.active, wasHost = this.host;
+    this.unsubs.forEach(u => { try { u(); } catch(e){} }); this.unsubs = []; this._dep = null;
+    for (const k in this.avatars) this.dropAvatar(k);
+    this.active = false; this.host = false; this.code = null; this.room = null; this.remote = {}; this.pending = null;
+    if (code && me && !silent){ try { await D.remove(D.ref(Cloud.db, 'rooms/' + code + '/players/' + me)); await D.remove(D.ref(Cloud.db, 'rooms/' + code + '/pos/' + me)); if (wasHost) await D.remove(D.ref(Cloud.db, 'rooms/' + code)); } catch(e){} }
+    if (G.modal) UI.closeModal(true);
+    if (wasActive){ loadGame(); Game.applySuit(); UI.toast('Left the room — your own progress is back','info','👥'); if (G.state !== 'TITLE') Game.go('SHIP_HUB', {}); }
+  },
+  sceneKey(){
+    const s = G.state;
+    if (s === 'SHIP_HUB' || ((s === 'SELL' || s === 'UPGRADE') && Game.modalPrev !== 'SURFACE') || s === 'NAVIGATION') return 'hub';
+    if ((s === 'SURFACE' || ((s === 'SELL' || s === 'UPGRADE') && Game.modalPrev === 'SURFACE')) && PlanetScene.planet) return 'p:' + PlanetScene.planet.id;
+    return 'x';
+  },
+  myPos(k){
+    if (k === 'hub'){ const H = HubScene; return { x:H.pos.x, y:0, z:H.pos.z, a:H.yaw }; }
+    if (k.startsWith('p:') && PlanetScene.player){ const p = PlanetScene.player; return { x:p.pos.x, y:p.pos.y, z:p.pos.z, a:p.yaw }; }
+    return null;
+  },
+  dropAvatar(id){ const a = this.avatars[id]; if (!a) return; if (a.parent) a.parent.remove(a); disposeTree(a); delete this.avatars[id]; },
+  makeAvatar(name, lvl){
+    const g = buildAstronaut(lvl||0);
+    const t = canvasTex(256,64,(c,w,h)=>{ c.fillStyle='rgba(0,20,30,.6)'; c.fillRect(0,8,w,48); c.fillStyle='#3ff0e0'; c.font='bold 30px sans-serif'; c.textAlign='center'; c.fillText(name.slice(0,14), w/2, 43); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, transparent:true })); sp.scale.set(1.2,0.3,1); sp.position.y = 2.35; g.add(sp);
+    return g;
+  },
+  tick(dt){
+    if (!this.active || !Cloud.user) return;
+    if (!this.host && this.pending && G.state === 'SHIP_HUB' && !G.modal){ const cargo = S.cargo; loadFromString(this.pending); this.pending = null; S.cargo = []; Game.applySuit(); }
+    const k = this.sceneKey(), me = this.uid();
+    this.t -= dt;
+    if (this.t <= 0){ this.t = 0.15; const p = this.myPos(k);
+      this.db().set(this.r('pos/' + me), p ? { k, n:this.name(), s:S.suitLvl, x:+p.x.toFixed(2), y:+p.y.toFixed(2), z:+p.z.toFixed(2), a:+p.a.toFixed(2) } : { k, n:this.name() }).catch(()=>{}); }
+    const scene = k === 'hub' ? HubScene.scene : k.startsWith('p:') ? PlanetScene.scene : null;
+    for (const id in this.avatars){ const r = this.remote[id]; if (!r || r.k !== k || !scene || this.avatars[id].parent !== scene) this.dropAvatar(id); }
+    if (!scene) return;
+    for (const id in this.remote){ if (id === me) continue; const r = this.remote[id]; if (r.k !== k || r.x == null) continue;
+      let a = this.avatars[id]; if (!a){ a = this.avatars[id] = this.makeAvatar(r.n||'crew', r.s); a.position.set(r.x, r.y, r.z); scene.add(a); }
+      const moving = Math.hypot(a.position.x - r.x, a.position.z - r.z) > 0.05;
+      a.position.x = U.damp(a.position.x, r.x, 10, dt); a.position.y = U.damp(a.position.y, r.y, 10, dt); a.position.z = U.damp(a.position.z, r.z, 10, dt);
+      a.rotation.y = U.damp(a.rotation.y, r.a + Math.PI, 10, dt);
+      const P = a.userData.parts, w = moving ? Math.sin(G.time*8)*0.5 : 0; P.legL.rotation.x = w; P.legR.rotation.x = -w; P.armL.rotation.x = -w*0.6; P.armR.rotation.x = w*0.6; }
+  },
 };
 
 // =====================================================================
@@ -4763,7 +4925,7 @@ function frame(now){
   try {
     if (!G.paused && !Photo.active){ Game.update(dt); Dialogue.update(dt); }
     else if (Photo.active) Photo.update(dt);
-    UI.update(dt); AudioSys.update(dt);
+    UI.update(dt); AudioSys.update(dt); MP.tick(dt);
     Game.render();
   } catch(e){
     console.error(e); G.errors.push(Date.now()); G.errors = G.errors.filter(t => Date.now() - t < 3000);
@@ -4782,6 +4944,7 @@ function boot(){
   $('t-ctl').onclick = () => UI.showControls();
   $('t-dl').onclick = () => Installer.open();
   $('t-acc').onclick = () => Cloud.open();
+  $('t-mp').onclick = () => MP.open();
   Cloud.init();
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); Installer.prompt = e; });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -4801,7 +4964,7 @@ function boot(){
   LOAD_EL.addEventListener('click', start); LOAD_EL.addEventListener('touchend', e => { e.preventDefault(); start(); });
   window.addEventListener('keydown', function k(e){ if (!G.started && (e.code === 'Enter' || e.code === 'Space')){ start(); window.removeEventListener('keydown', k); } });
   // debug / automation hook
-  window.LastExodus = { Game, G, get S(){ return S; }, set S(v){ S = v; }, Settings, R, UI, CFG, Fuel, Market, PlanetScene, FlightScene, HubScene, MapView, OpeningScene, EndingScene, Upgrades, Inventory, Dialogue, Photo, AudioSys, saveGame, loadGame };
+  window.LastExodus = { __setCloud(ff, user){ Cloud.ff = ff; Cloud.db = {}; Cloud.user = user; Cloud.ready = true; }, PLANET, MP, Game, G, get S(){ return S; }, set S(v){ S = v; }, Settings, R, UI, CFG, Fuel, Market, PlanetScene, FlightScene, HubScene, MapView, OpeningScene, EndingScene, Upgrades, Inventory, Dialogue, Photo, AudioSys, saveGame, loadGame };
 }
 boot();
 </script>
