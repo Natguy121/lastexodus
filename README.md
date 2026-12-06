@@ -42,7 +42,9 @@ Use headphones if you can. Click the screen to capture the mouse.
 6. **Sell and upgrade.** Market prices change by ±20% every trip, and a news ticker shows them. Spend credits on six fuel types, a bigger tank, engines, six suit levels (each one opens new worlds) and tools: a scanner, a better drill and a jetpack.
 7. **The ending.** With the Quantum Suit and the Dark Matter Core, a signal beyond Pluto becomes reachable: **NEW EARTH**. After the credits you can start **New Game+**, which keeps your upgrades and makes the events harder.
 
-There are 15 landable worlds and each has its own look, rocks and hazards: Mars, Titan, Moon, Europa, Venus, Ganymede, Io, Callisto, Mercury, Jupiter's cloud rafts, Saturn's rings, Enceladus, Neptune, Triton and Pluto.
+**Stage 2.** After reaching New Earth, the credits offer **Stage 2 · The outer moons**. It adds 22 new worlds: 7 more moons of Jupiter, 6 of Saturn, 3 of Neptune, **Uranus** itself and its 5 moons. It also adds three new suits (Void, Plasma and Singularity, Lv 7 to 9) and richer samples. On the holo-map, use the system buttons to jump between Jupiter, Saturn, Uranus and Neptune, and **Back to World 1 (finished)** to return to the original map with all your progress intact (you can switch at any time).
+
+There are 15 landable worlds in World 1 and each has its own look, rocks and hazards: Mars, Titan, Moon, Europa, Venus, Ganymede, Io, Callisto, Mercury, Jupiter's cloud rafts, Saturn's rings, Enceladus, Neptune, Triton and Pluto.
 
 Extras: photo mode with filters and PNG capture, a ship name you choose (it appears on the hull, the nameplate and in the log), Commander Voss's diary entry after every trip, 14 achievements, autosave (localStorage, with an in-memory fallback), and settings for quality, volume, sensitivity, invert-Y, FOV and tips.
 

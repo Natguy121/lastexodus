@@ -103,11 +103,12 @@ body.visor-on #visor{opacity:1}
 #visor .brk.br{bottom:7%;right:6%;border-left:none;border-top:none;border-radius:0 0 16px 0}
 #visor .suitname{position:absolute;bottom:calc(7% + 6px);left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.45em;color:var(--accent);opacity:.55;text-transform:uppercase;font-family:var(--mono)}
 body.suit-1{--accent:#ff8a3d} body.suit-2{--accent:#ff5d4d} body.suit-3{--accent:#ffd23d}
-body.suit-4{--accent:#c8ff3d} body.suit-5{--accent:#4aa8ff} body.suit-6{--accent:#3ff0e0}
+body.suit-4{--accent:#c8ff3d} body.suit-5{--accent:#4aa8ff} body.suit-6{--accent:#3ff0e0} body.suit-7{--accent:#b57bff} body.suit-8{--accent:#ff5ab0} body.suit-9{--accent:#ffffff}
+body.suit-7 #visor .brk,body.suit-8 #visor .brk,body.suit-9 #visor .brk{width:100px;height:100px;box-shadow:none;filter:drop-shadow(0 0 5px var(--accent));opacity:.65;animation:pulse 3s infinite}
 body.suit-3 #visor .brk{border-width:3px;border-radius:4px}
 body.suit-4 #visor .brk{border-style:dashed}
 body.suit-5 #visor .brk{width:90px;height:90px;border-width:2px}
-body.suit-6 #visor .brk{width:100px;height:100px;box-shadow:0 0 18px var(--accent);opacity:.6;animation:pulse 3s infinite}
+body.suit-6 #visor .brk{width:100px;height:100px;box-shadow:none;filter:drop-shadow(0 0 5px var(--accent));opacity:.6;animation:pulse 3s infinite}
 
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:13}
@@ -364,11 +365,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #nav .ntitle h2{font-size:20px;letter-spacing:.35em;font-weight:900;color:var(--teal);text-shadow:0 0 16px rgba(63,240,224,.6)}
 #nav .ntitle p{font-size:11px;letter-spacing:.18em;color:var(--muted);margin-top:4px}
 #nav .nclose{position:absolute;left:calc(18px + var(--sal));bottom:calc(18px + var(--sab))}
+#nav .nworld{position:absolute;left:calc(18px + var(--sal));bottom:calc(72px + var(--sab));max-width:min(330px,60vw);white-space:normal}
 #nav .side{position:absolute;right:calc(14px + var(--sar));top:calc(14px + var(--sat));bottom:calc(14px + var(--sab));width:min(390px,94vw);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;animation:pop .35s}
 #nav .sbody{padding:16px 18px;overflow:auto;flex:1;touch-action:pan-y}
 #nav .sfoot{padding:12px 18px 16px;border-top:1px solid var(--line)}
-@media (max-width:760px){#nav .side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:62vh}#nav .nclose{bottom:auto;top:calc(70px + var(--sat))}}
+@media (max-width:760px){#nav .side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:62vh}#nav .nclose{bottom:auto;top:calc(70px + var(--sat))}#nav .nworld{bottom:auto;top:calc(118px + var(--sat))}}
 .pi-name{font-size:24px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
 .pi-desc{font-size:13px;line-height:1.55;color:#cfe3ec;margin:6px 0 12px}
 .pi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -552,7 +554,8 @@ body.touch #bars{top:calc(46% - 30px);width:150px}
 <!-- ======================= NAVIGATION (holo-map) ======================= -->
 <div id="nav">
   <div class="labels" id="nav-labels"></div>
-  <div class="ntitle"><h2>HOLO-NAV</h2><p>Drag to rotate · Scroll / pinch to zoom · Select a destination</p></div>
+  <div class="ntitle"><h2>HOLO-NAV</h2><p id="nav-sub">Drag to rotate · Scroll / pinch to zoom · Select a destination</p></div>
+  <button class="btn orange nworld" id="nav-world" hidden></button>
   <button class="btn nclose" id="nav-close">&#10005; Close <kbd>M</kbd></button>
   <div class="side"><div class="sbody" id="nav-info"></div><div class="sfoot" id="nav-foot"></div></div>
 </div>
@@ -952,6 +955,169 @@ const CFG = {
     { id:'new_earth',   icon:'🌍', name:'Second Chance',        desc:'Reach New Earth.', voss:null },
   ],
 };
+// ----- STAGE 2: Jupiter's outer moons + three more suits ------------
+function addMoon(o){
+  o.rocks.forEach(([id,name,color,value],t) => { CFG.rocks[id] = { name, tier:t, value, color }; });
+  CFG.planets.push({ id:o.id, name:o.name, parent:o.parent||'jupiter', world:2, suit:o.suit, dist:o.dist, g:o.g, temp:o.temp, atmo:o.atmo, danger:o.danger, desc:o.desc,
+    map:{ moonOrbit:o.orbit, ang:o.ang, size:o.size }, look:o.look, rocks:o.rocks.map(r => r[0]), facts:o.facts,
+    surf:Object.assign({ kind:'terrain', seed:o.seed, amp:6, freq:0.012, oct:5, ridge:0.2, craters:10, craterDepth:4, colors:o.colors,
+      sky:{ space:true, sun:'#ffffff', sunDir:o.sun, fog:'#05060a', fogD:0.002 },
+      light:{ sun:'#fff4e8', sunI:2.8, amb:'#586478', ambI:1.0, ground:'#222222' }, gravity:o.g, hazards:o.hazards, step:o.step||'dust',
+      objects:[{ type:o.pt||'jupiter', dir:o.jdir, size:o.jsize }] }, o.surf||{}) });
+}
+const ML = (c1,c2,c3,type=0) => ({ type, c1, c2, c3, atmo:'#000000', atmoI:0 });
+addMoon({ id:'amalthea', name:'Amalthea', suit:5, dist:628, g:0.9, temp:'−163 °C', atmo:'None', danger:3, orbit:4.1, ang:0.9, size:0.3, seed:2101,
+  desc:'A potato-shaped red moon that glows in Jupiter\'s radiation. Rubies lie in the dust — if you can stand the glare.',
+  look:ML('#6a2a1a','#b4502c','#e0905a'), colors:{ low:'#5a2416', mid:'#a04a28', high:'#d88a58', rock:'#3a1810' }, sun:[0.5,0.3,-0.4], jdir:[0.3,0.4,-0.85], jsize:330,
+  hazards:['radiation','meteors'], surf:{ amp:7, ridge:0.35, craters:8 },
+  facts:['Amalthea is the reddest object in the Jovian system.','It gives off more heat than it receives from the Sun.'],
+  rocks:[['amalthite','Amalthean Ore','#d86a3a',1500],['rubyshard','Rubidium Shard','#ff4a5a',4500],['sulfurruby','Sulfur Ruby','#ff2a6a',16000]] });
+addMoon({ id:'thebe', name:'Thebe', suit:5, dist:629, g:0.9, temp:'−160 °C', atmo:'None', danger:3, orbit:5.2, ang:2.4, size:0.26, seed:2102,
+  desc:'A dark, battered moon feeding dust into Jupiter\'s faint ring. Glassy grains glitter underfoot.',
+  look:ML('#3a3228','#6e6050','#a89880'), colors:{ low:'#352e26', mid:'#6a5c4c', high:'#a89c8c', rock:'#241e18' }, sun:[0.3,0.4,0.5], jdir:[-0.4,0.35,-0.85], jsize:280,
+  hazards:['meteors','cold'], surf:{ cold:0.2, frost:0.2, craters:14 }, step:'dust',
+  facts:['Thebe is the source of one of Jupiter\'s dusty ring arcs.','Every meteor strike here throws a little more ring into orbit.'],
+  rocks:[['thebeslag','Thebe Slag','#8a7a6a',1800],['dustpearl','Dust Pearl','#e8d8b0',5500],['ringglass','Ringglass','#8affd8',20000]] });
+addMoon({ id:'himalia', name:'Himalia', suit:6, dist:637, g:0.9, temp:'−150 °C', atmo:'None', danger:4, orbit:8.2, ang:4.0, size:0.34, seed:2103,
+  desc:'The largest of the outer moons. A carbon-dark world where amino-rich crystals grow in the shadows.',
+  look:ML('#4a4a50','#80808a','#b8b8c4'), colors:{ low:'#44444a', mid:'#7a7a84', high:'#b0b0bc', rock:'#2c2c32' }, sun:[-0.4,0.35,-0.5], jdir:[0.5,0.3,-0.8], jsize:200,
+  hazards:['cold','radiation'], surf:{ cold:0.3, frost:0.3 },
+  facts:['Himalia may be a captured asteroid.','Its dark surface is rich in carbon compounds.'],
+  rocks:[['chondrite','Carbon Chondrite','#5a5a62',2500],['aminocrystal','Amino Crystal','#9affb0',7500],['primseed','Primordial Seed','#ffe08a',26000]] });
+addMoon({ id:'elara', name:'Elara', suit:6, dist:638, g:0.9, temp:'−158 °C', atmo:'None', danger:4, orbit:9.4, ang:5.5, size:0.28, seed:2104,
+  desc:'A cracked, frosty moon crossed by magnetic storms. Harmless glowing jellies drift above the ice.',
+  look:ML('#8a9ab0','#c8d4e4','#3a5a9a',2), colors:{ low:'#6a7a90', mid:'#a0b0c8', high:'#e0e8f4', rock:'#2a3a5a' }, sun:[0.5,0.3,0.4], jdir:[0.1,0.3,-0.95], jsize:190,
+  hazards:['cold','magnetic'], surf:{ cold:0.3, frost:0.4, cracks:1, wildlife:5, wildColor:'#9ad0ff' }, step:'ice',
+  facts:['Elara orbits Jupiter in a tight family of moons that may be broken pieces of one body.','Its fractures glow faintly blue in the dark.'],
+  rocks:[['elarabasalt','Elara Basalt','#4a5a7a',3000],['bluespinel','Blue Spinel','#4a8aff',9000],['starstone','Elara Starstone','#d8a8ff',32000]] });
+addMoon({ id:'pasiphae', name:'Pasiphae', suit:7, dist:640, g:0.9, temp:'−155 °C', atmo:'None', danger:4, orbit:10.6, ang:1.6, size:0.3, seed:2105,
+  desc:'A retrograde wanderer, orbiting backwards. Captured long ago, it carries amber crystals no other moon has.',
+  look:ML('#30283a','#5a4a6a','#9a88b0'), colors:{ low:'#2a2234', mid:'#54446a', high:'#9684ae', rock:'#1a1422' }, sun:[0.2,0.4,-0.7], jdir:[-0.3,0.28,-0.9], jsize:170,
+  hazards:['radiation','meteors','magnetic'], surf:{ ridge:0.4, craters:12 },
+  facts:['Pasiphae orbits Jupiter backwards — proof it was captured.','Its orbit is so wide that Jupiter barely holds it.'],
+  rocks:[['retrorock','Retrograde Rock','#7a5a9a',3600],['captureamber','Captured Amber','#ffb040',10500],['wanderergem','Wanderer Gem','#a8ffe8',38000]] });
+addMoon({ id:'metis', name:'Metis', suit:7, dist:628, g:0.9, temp:'−120 °C', atmo:'None', danger:5, orbit:2.9, ang:3.2, size:0.2, seed:2106,
+  desc:'The innermost moon, skimming Jupiter\'s cloud tops. Tidal forces crush its quartz into diamonds.',
+  look:ML('#4a423c','#7a6e64','#aa9c90'), colors:{ low:'#443c36', mid:'#786c62', high:'#aa9c90', rock:'#2a2420' }, sun:[0.2,0.5,-0.3], jdir:[0.1,0.25,-0.95], jsize:560,
+  hazards:['heat','radiation'], surf:{ heat:0.8, ridge:0.6, amp:9, craters:6 },
+  facts:['Metis circles Jupiter in under eight hours.','It is so close that Jupiter\'s tides nearly tear it apart.'],
+  rocks:[['metisiron','Metis Iron','#9a8a7a',4200],['tidalquartz','Tidal Quartz','#ffd0f0',12000],['rochediamond','Roche Diamond','#e8ffff',42000]] });
+addMoon({ id:'adrastea', name:'Adrastea', suit:8, dist:628, g:0.9, temp:'−125 °C', atmo:'None', danger:5, orbit:3.2, ang:5.0, size:0.18, seed:2107,
+  desc:'A shepherd moon inside the ring. You hop between orbiting boulders, with Jupiter\'s radiation at its worst.',
+  look:ML('#2a2420','#4a4038','#7a6c5c'), colors:{ low:'#2a2420', mid:'#4a4038', high:'#7a6c5c', rock:'#1a1612' }, sun:[0.4,0.4,0.5], jdir:[-0.2,0.3,-0.93], jsize:600,
+  hazards:['radiation','meteors','heat'], surf:{ kind:'platforms', platforms:26, ice:1, platColor:'#4a4038', platTop:'#9a8a76', heat:0.6 },
+  facts:['Adrastea is one of the smallest moons known — and it orbits inside the ring.','It shepherds the main ring\'s edge.'],
+  rocks:[['ringdust','Ring Dust','#a89a8a',5000],['moonletice','Moonlet Ice','#bfe8ff',15000],['halopearl','Halo Pearl','#ffffff',55000]] });
+// ----- Saturn, Uranus and Neptune systems (Stage 2) ------------------
+const ICE = (lo,mid,hi,rock) => ({ low:lo, mid:mid, high:hi, rock });
+addMoon({ id:'mimas', name:'Mimas', parent:'saturn', pt:'saturn', suit:5, dist:1275, g:0.9, temp:'−200 °C', atmo:'None', danger:3, orbit:5.4, ang:0.5, size:0.26, seed:2201,
+  desc:'A small ice moon dominated by one gigantic crater. Yes, it looks like a certain space station.',
+  look:ML('#a8aeb6','#d8dce2','#8a929c'), colors:ICE('#80868e','#b0b6be','#e4e8ee','#4a5058'), sun:[0.5,0.3,-0.4], jdir:[0.3,0.3,-0.9], jsize:260,
+  hazards:['cold','meteors'], surf:{ cold:0.3, frost:0.4, craters:7, craterDepth:9 }, step:'ice',
+  facts:['Mimas\'s giant Herschel crater is a third as wide as the moon itself.','Its impact nearly shattered it.'],
+  rocks:[['mimasice','Mimas Ice','#cfd8e0',1600],['herschelquartz','Herschel Quartz','#9ab8ff',4800],['deathstarpearl','Death-Star Pearl','#e8ffff',17000]] });
+addMoon({ id:'tethys', name:'Tethys', parent:'saturn', pt:'saturn', suit:6, dist:1275, g:0.9, temp:'−187 °C', atmo:'None', danger:4, orbit:6.4, ang:1.8, size:0.3, seed:2202,
+  desc:'A bright ice ball split by a canyon thousands of kilometres long. Crystals grow along its walls.',
+  look:ML('#c8ccd2','#f0f2f6','#8a96a8',2), colors:ICE('#9aa4b0','#cdd4dc','#f4f8fc','#5a6674'), sun:[-0.4,0.35,-0.5], jdir:[0.2,0.28,-0.93], jsize:240,
+  hazards:['cold','radiation'], surf:{ cold:0.35, frost:0.45, cracks:1 }, step:'ice',
+  facts:['Tethys is almost pure water ice.','Ithaca Chasma runs three-quarters of the way around it.'],
+  rocks:[['tethysfrost','Tethys Frost','#dde8f4',2600],['chasmcrystal','Chasm Crystal','#7ac8ff',7800],['ithacagem','Ithaca Gem','#c8f0ff',28000]] });
+addMoon({ id:'dione', name:'Dione', parent:'saturn', pt:'saturn', suit:6, dist:1275, g:0.9, temp:'−186 °C', atmo:'Trace O₂', danger:4, orbit:7.4, ang:3.0, size:0.3, seed:2203,
+  desc:'Bright ice cliffs rise like wisps above a cratered plain. A thin oxygen haze clings to the ground.',
+  look:ML('#b0b4ba','#e0e4ea','#7a828e'), colors:ICE('#8a929c','#bcc4ce','#eef2f8','#4a525e'), sun:[0.3,0.4,0.5], jdir:[-0.3,0.3,-0.9], jsize:230,
+  hazards:['cold','meteors'], surf:{ cold:0.3, frost:0.4, ridge:0.5, amp:8 }, step:'ice',
+  facts:['Dione\'s "wispy" terrain turned out to be towering ice cliffs.','It may hide an ocean under the crust.'],
+  rocks:[['dioneice','Dione Ice','#d8e0ea',2800],['wispyquartz','Wispy Quartz','#a8d8ff',8200],['cliffopal','Cliff Opal','#ffd8f8',30000]] });
+addMoon({ id:'rhea', name:'Rhea', parent:'saturn', pt:'saturn', suit:7, dist:1275, g:0.9, temp:'−174 °C', atmo:'Trace O₂/CO₂', danger:4, orbit:8.4, ang:4.3, size:0.34, seed:2204,
+  desc:'Saturn\'s second-largest moon: a heavily cratered snowball with a whisper of oxygen.',
+  look:ML('#a4a8ae','#d4d8de','#6a727e'), colors:ICE('#80868e','#aeb4bc','#e0e4ea','#464e5a'), sun:[-0.5,0.3,-0.3], jdir:[0.4,0.3,-0.85], jsize:250,
+  hazards:['cold','meteors','radiation'], surf:{ cold:0.35, frost:0.4, craters:18 }, step:'ice',
+  facts:['Rhea may have its own faint ring.','Its surface is among the most heavily cratered known.'],
+  rocks:[['rhearime','Rhea Rime','#c8d4e0',3700],['ringstone','Ring Hypothesis Stone','#ffcf8a',10800],['rheamoonstone','Rhea Moonstone','#d8e8ff',39000]] });
+addMoon({ id:'iapetus', name:'Iapetus', parent:'saturn', pt:'saturn', suit:7, dist:1275, g:0.9, temp:'−143 °C', atmo:'None', danger:4, orbit:11.2, ang:2.2, size:0.32, seed:2205,
+  desc:'Two-faced: one hemisphere coal-black, the other snow-white, with a mountain ridge running around its equator.',
+  look:ML('#201a16','#6a5a4a','#e8e8ec'), colors:ICE('#1a1612','#5a4a3a','#ecedf0','#0e0c0a'), sun:[0.2,0.4,-0.7], jdir:[-0.2,0.28,-0.93], jsize:150,
+  hazards:['cold','meteors'], surf:{ cold:0.3, frost:0.35, ridge:0.75, amp:10 }, step:'dust',
+  facts:['Iapetus has a mountain ridge 20 km high around its equator.','Its dark side is coated with dust from another moon.'],
+  rocks:[['darkslag','Dark Hemisphere Slag','#4a4036',3900],['yinyangquartz','Yin-Yang Quartz','#f0f0f0',11200],['ridgegem','Iapetus Ridgegem','#ffb070',41000]] });
+addMoon({ id:'hyperion', name:'Hyperion', parent:'saturn', pt:'saturn', suit:8, dist:1275, g:0.9, temp:'−180 °C', atmo:'None', danger:5, orbit:9.6, ang:5.6, size:0.26, seed:2206,
+  desc:'A tumbling, sponge-like moon that spins chaotically. Its rust-coloured craters hide the rarest amber.',
+  look:ML('#6a4a3a','#a07858','#d8b090'), colors:ICE('#5a3e30','#94684a','#c8a07a','#2e1e16'), sun:[0.4,0.4,0.3], jdir:[0.2,0.3,-0.93], jsize:280,
+  hazards:['meteors','radiation','magnetic'], surf:{ dimples:1, craters:20, craterDepth:5 },
+  facts:['Hyperion tumbles unpredictably — its day has no fixed length.','It is full of holes, like a sponge.'],
+  rocks:[['spongerock','Sponge Rock','#b08a68',5200],['chaosamber','Chaos Amber','#ffaa40',15500],['hyperionheart','Hyperion Heart','#ff7a5a',56000]] });
+
+addMoon({ id:'proteus', name:'Proteus', parent:'neptune', pt:'neptune', suit:7, dist:4350, g:0.9, temp:'−222 °C', atmo:'None', danger:4, orbit:3.0, ang:0.8, size:0.3, seed:2301,
+  desc:'A dark, boxy moon, nearly the largest object that gravity can\'t round into a sphere.',
+  look:ML('#3a3a42','#6a6a76','#9a9aa8'), colors:ICE('#34343c','#626270','#9494a4','#1e1e26'), sun:[0.4,0.3,-0.4], jdir:[0.1,0.3,-0.95], jsize:420,
+  hazards:['cold','meteors'], surf:{ cold:0.4, frost:0.4, craters:16, craterDepth:5 }, step:'dust',
+  facts:['Proteus is one of the darkest objects in the solar system.','It was discovered only when Voyager 2 flew past.'],
+  rocks:[['proteusslag','Proteus Slag','#6a6a76',3600],['darkglass','Dark Glass','#6a8aff',10500],['proteusheart','Proteus Heart','#ff9ad8',38000]] });
+addMoon({ id:'larissa', name:'Larissa', parent:'neptune', pt:'neptune', suit:8, dist:4350, g:0.9, temp:'−220 °C', atmo:'None', danger:5, orbit:4.0, ang:3.9, size:0.22, seed:2302,
+  desc:'An irregular, pockmarked moon skimming Neptune\'s upper atmosphere. Crystals form in the thin ring dust.',
+  look:ML('#40383a','#74686a','#a49496'), colors:ICE('#3a3234','#6e6264','#a09090','#221c1e'), sun:[-0.3,0.4,0.4], jdir:[-0.1,0.3,-0.95], jsize:380,
+  hazards:['cold','radiation','meteors'], surf:{ cold:0.4, frost:0.4, craters:14, ridge:0.4 },
+  facts:['Larissa is one of Neptune\'s innermost moons.','It is slowly spiralling toward Neptune.'],
+  rocks:[['larissadust','Larissa Dust','#a49496',5000],['neptunesapphire','Neptune Sapphire','#4a7aff',15000],['larissaheart','Larissa Heart','#ffffff',55000]] });
+addMoon({ id:'nereid', name:'Nereid', parent:'neptune', pt:'neptune', suit:6, dist:4350, g:0.9, temp:'−220 °C', atmo:'None', danger:4, orbit:8.0, ang:5.8, size:0.24, seed:2303,
+  desc:'A wanderer on one of the most stretched-out orbits of any moon. Icy and faintly blue, far from Neptune.',
+  look:ML('#8a96a8','#bac4d4','#5a6a88'), colors:ICE('#6a7688','#98a4b8','#d0d8e8','#3a4660'), sun:[0.5,0.3,0.3], jdir:[0.3,0.25,-0.92], jsize:140,
+  hazards:['cold','meteors'], surf:{ cold:0.4, frost:0.5 }, step:'ice',
+  facts:['Nereid\'s orbit swings from 1.4 to 9.6 million km from Neptune.','It was found in 1949 — the second moon of Neptune known.'],
+  rocks:[['nereidice','Nereid Ice','#b8c8e0',2700],['wandererblue','Wanderer Blue','#6a9aff',8000],['nereidpearl','Nereid Pearl','#d8e8ff',29000]] });
+
+// Uranus: a landable ice giant with floating ice rafts, and five moons
+CFG.rocks.cyanice = { name:'Cyan Ice', tier:0, value:3000, color:'#8af0f0' };
+CFG.rocks.ammoniadiamond = { name:'Ammonia Diamond', tier:1, value:9000, color:'#c8f8ff' };
+CFG.rocks.aquaheart = { name:'Aqua Heart', tier:2, value:32000, color:'#4af0d8' };
+CFG.planets.push({ id:'uranus', name:'Uranus', world:2, suit:6, dist:2720, g:8.7, temp:'−224 °C', atmo:'H₂ / He / methane', danger:5,
+  desc:'The sideways giant. Pale cyan clouds, ice rafts drifting in the wind and diamonds in the deep cold.',
+  map:{ orbit:37, ang:2.9, size:1.5 }, look:{ type:1, c1:'#78d0d8', c2:'#b8f0f4', c3:'#5aaabc', atmo:'#a0f0ff', atmoI:0.6, bands:4 },
+  rocks:['cyanice','ammoniadiamond','aquaheart'], facts:['Uranus rolls around the Sun on its side.','It is the coldest planet, even colder than Neptune.'],
+  surf:{ kind:'platforms', seed:2401, platforms:26, ice:1, platColor:'#3a7a8a', platTop:'#b8f0f4',
+    colors:ICE('#3a7a8a','#78c0cc','#d8f8fc','#2a5a68'),
+    sky:{ top:'#103a4a', hor:'#6ad0d8', sun:'#e8ffff', sunDir:[0.3,0.55,-0.5], fog:'#58b8c4', fogD:0.012, clouds:'#a8ecf0', cloudsLow:'#2a6a7a' },
+    light:{ sun:'#d8ffff', sunI:1.7, amb:'#58b8c8', ambI:2.0, ground:'#10404a' },
+    gravity:8.7, hazards:['wind','cold'], wind:1.0, cold:0.35, step:'ice', weather:'snow', weatherAmt:0.5, frost:0.4 } });
+addMoon({ id:'miranda', name:'Miranda', parent:'uranus', pt:'uranus', suit:6, dist:2720, g:0.9, temp:'−187 °C', atmo:'None', danger:4, orbit:2.8, ang:0.6, size:0.24, seed:2402,
+  desc:'A patchwork moon of colossal cliffs, one of them 20 km high. Walk carefully.',
+  look:ML('#9aa0aa','#ccd2da','#6a7280'), colors:ICE('#7a828e','#a8b0bc','#dce2ea','#3e4652'), sun:[0.4,0.35,-0.5], jdir:[0.2,0.3,-0.93], jsize:300,
+  hazards:['cold','meteors'], surf:{ cold:0.3, frost:0.4, ridge:0.7, amp:11, grooves:1 }, step:'ice',
+  facts:['Verona Rupes on Miranda may be the tallest cliff in the solar system.','Miranda looks like it was smashed apart and reassembled.'],
+  rocks:[['mirandaice','Miranda Ice','#c8d4e0',2500],['cliffcrystal','Cliff Crystal','#9ae8ff',7500],['veronagem','Verona Gem','#ffd8ff',26000]] });
+addMoon({ id:'ariel', name:'Ariel', parent:'uranus', pt:'uranus', suit:6, dist:2720, g:0.9, temp:'−213 °C', atmo:'None', danger:4, orbit:3.6, ang:2.0, size:0.28, seed:2403,
+  desc:'The brightest Uranian moon, scored by deep rift valleys and smooth, glittering plains.',
+  look:ML('#aab0b8','#d8dee6','#7a8290',2), colors:ICE('#8a929e','#b8c0cc','#e8eef6','#48505e'), sun:[-0.3,0.4,-0.5], jdir:[-0.2,0.3,-0.93], jsize:280,
+  hazards:['cold','meteors'], surf:{ cold:0.3, frost:0.4, cracks:1, craters:6 }, step:'ice',
+  facts:['Ariel has the youngest surface of the Uranian moons.','Its valleys may have been flooded by icy lava.'],
+  rocks:[['arielfrost','Ariel Frost','#d0dce8',2700],['riftcrystal','Rift Crystal','#80d8ff',8200],['arielstar','Ariel Starstone','#fff0b0',28000]] });
+addMoon({ id:'umbriel', name:'Umbriel', parent:'uranus', pt:'uranus', suit:7, dist:2720, g:0.9, temp:'−214 °C', atmo:'None', danger:4, orbit:4.4, ang:3.5, size:0.28, seed:2404,
+  desc:'The darkest of the big Uranian moons, with one eerie bright ring on its crater floor.',
+  look:ML('#34343a','#5e5e68','#8a8a96'), colors:ICE('#2e2e34','#585862','#888894','#1a1a20'), sun:[0.5,0.3,0.2], jdir:[0.3,0.28,-0.9], jsize:260,
+  hazards:['cold','meteors','radiation'], surf:{ cold:0.35, frost:0.35, craters:16 }, step:'dust',
+  facts:['Umbriel\'s Wunda crater has a bright ring of mystery material.','Its surface is among the oldest in the Uranian system.'],
+  rocks:[['umbrielslag','Umbriel Slag','#5a5a66',3700],['wundaglass','Wunda Glass','#d8f0ff',10800],['umbrielheart','Umbriel Heart','#a8a0ff',39000]] });
+addMoon({ id:'titania', name:'Titania', parent:'uranus', pt:'uranus', suit:7, dist:2720, g:0.9, temp:'−203 °C', atmo:'None', danger:4, orbit:5.4, ang:4.7, size:0.34, seed:2405,
+  desc:'The largest Uranian moon, split by enormous canyons and dotted with frosty craters.',
+  look:ML('#8a8480','#b8b2ac','#60584e'), colors:ICE('#6a6460','#98928c','#d0cac4','#3a3430'), sun:[-0.4,0.35,0.3], jdir:[0.3,0.3,-0.9], jsize:240,
+  hazards:['cold','meteors'], surf:{ cold:0.3, frost:0.35, cracks:1, craters:14 }, step:'ice',
+  facts:['Titania is named for the queen of the fairies.','Its canyons are up to 1,500 km long.'],
+  rocks:[['titaniarock','Titania Rock','#a8a29c',3800],['canyonopal','Canyon Opal','#ffc8a8',11000],['faeriegem','Fairy Queen Gem','#ff9aff',40000]] });
+addMoon({ id:'oberon', name:'Oberon', parent:'uranus', pt:'uranus', suit:8, dist:2720, g:0.9, temp:'−203 °C', atmo:'None', danger:5, orbit:6.4, ang:5.9, size:0.33, seed:2406,
+  desc:'The outermost big moon: old, dark, crater-rimmed and glittering with ruby-red streaks on the ice.',
+  look:ML('#5a504c','#8a7e78','#b4a8a0'), colors:ICE('#4a403c','#7a6e68','#b0a49c','#2a2220'), sun:[0.2,0.4,-0.6], jdir:[-0.3,0.28,-0.9], jsize:230,
+  hazards:['cold','meteors','radiation'], surf:{ cold:0.35, frost:0.35, craters:22, craterDepth:6 }, step:'ice',
+  facts:['Oberon\'s craters have dark floors, likely from icy volcanism.','Its mountains stand up to 11 km tall.'],
+  rocks:[['oberonslag','Oberon Slag','#8a7e78',5100],['ruby ice'.replace(' ',''),'Ruby Ice','#ff6a6a',15200],['oberonheart','Oberon Heart','#ffe0a0',55000]] });
+
+CFG.suits.push(
+  { name:'Void Suit',        price:150000, color:'#2a1a4a', accent:'#b57bff', o2:340, resist:0.82, speed:1.38, slots:30, desc:'Phase-woven plating. Shrugs off Jupiter\'s radiation belts.' },
+  { name:'Plasma Suit',      price:300000, color:'#3a1424', accent:'#ff5ab0', o2:380, resist:0.89, speed:1.46, slots:34, desc:'A shell of contained plasma. Nothing touches you.' },
+  { name:'Singularity Suit', price:600000, color:'#07070c', accent:'#ffffff', o2:430, resist:0.95, speed:1.55, slots:40, desc:'A pocket of folded space. The pinnacle of survival gear.' });
+CFG.achievements.push(
+  { id:'stage2',    icon:'🌌', name:'Beyond the Horizon', desc:'Begin Stage 2.', voss:null },
+  { id:'all_moons', icon:'🛰', name:'Lord of the Moons',  desc:'Land on every world in Stage 2.', voss:'Every last moon. There is nobody alive who has seen more of the sky.' },
+  { id:'suit9',     icon:'🌀', name:'Singularity',        desc:'Buy the Singularity Suit.', voss:'That suit is bending light. Please do not walk into any black holes.' });
 const PLANETS = CFG.planets;
 const PLANET = Object.fromEntries(PLANETS.map(p => [p.id, p]));
 const ROCKS = CFG.rocks;
@@ -962,6 +1128,10 @@ const MAP_EXTRA = { haven:{ orbit:13, ang:5.6 } };
 
 // ----- Commander Voss dialogue -------------------------------------
 const VOSS = {
+  stage2: [
+    { who:'COMMANDER VOSS', text:'Survivor… New Earth is safe, and yet the long-range array just lit up: dozens of moons around Jupiter, Saturn, Uranus and Neptune that nobody ever charted.' },
+    { who:'COMMANDER VOSS', text:'The Void, Plasma and Singularity suits are at the Upgrade Terminal now. The deeper worlds will cook anything less. Use the buttons on the holo-map to jump between systems.' },
+    { who:'COMMANDER VOSS', text:'If you ever miss the old route, the holo-map has a button back to World 1. Everything there stays finished.' } ],
   opening: [
     { who:'COMMANDER VOSS', radio:true, text:'...Is anyone out there? Survivor, can you hear me?' },
     { who:'COMMANDER VOSS', radio:true, text:'Earth has been exploded. There is nothing left to go back to.' },
@@ -1088,8 +1258,8 @@ function defaultSave(){
     tools:{ scanner:0, drill:0, jetpack:0 },
     cargo:[], storage:[], visited:{}, ach:{}, diary:[],
     stats:{ trips:0, earned:0, samples:0, rescues:0, faints:0, play:0, bestSale:0, rares:0, landings:0 },
-    market:{}, news:[], day:1, shipName:'', ngPlus:0,
-    flags:{ openingDone:false, welcomed:false, named:false, newEarthUnlocked:false, endingSeen:false, firstSale:false },
+    market:{}, news:[], day:1, shipName:'', ngPlus:0, world:1,
+    flags:{ openingDone:false, welcomed:false, named:false, newEarthUnlocked:false, endingSeen:false, firstSale:false, stage2:false },
     hints:{}, lastPlanet:'mars', lastSpeed:3, vossTip:0,
   };
 }
@@ -2038,7 +2208,7 @@ function buildHumanoid(o){
 }
 function buildAstronaut(lvl){
   const s=CFG.suits[lvl]||CFG.suits[0];
-  return buildHumanoid({ body:s.color, accent:s.accent, dark: lvl>=4?'#10141c':'#3a4048', helmet:true, pack:true, exo:lvl===4, quantum:lvl===5 });
+  return buildHumanoid({ body:s.color, accent:s.accent, dark: lvl>=4?'#10141c':'#3a4048', helmet:true, pack:true, exo:lvl===4, quantum:lvl>=5 });
 }
 function buildVoss(){
   const v=buildHumanoid({ body:'#1f2a44', accent:'#ff8a3d', dark:'#141a28', skin:'#a8775a', hair:'#9b9ea3', stripe:true });
@@ -2078,7 +2248,7 @@ function buildFPArms(){
   g.traverse(o=>{ if (o.isMesh){ o.frustumCulled=false; o.renderOrder=20; } });
   const api={ group:g, drill, bit, tip, bob:0, kick:0,
     setSuit(lvl){ const s=CFG.suits[lvl]; sleeve.color.set(s.color); cuff.color.set(s.accent); glove.color.set(lvl>=4?'#1a1e26':lvl===3?'#3a3a30':'#d0d4d8');
-      exo.forEach(e=>e.visible=lvl===4); qlines.forEach(q=>q.visible=lvl===5); ex.color.set(s.accent).multiplyScalar(2.2); },
+      exo.forEach(e=>e.visible=lvl===4); qlines.forEach(q=>q.visible=lvl>=5); ex.color.set(s.accent).multiplyScalar(2.2); },
     showDrill(v){ drill.visible=v; },
     showLeft(v){ left.visible=v; },
     update(dt, st){
@@ -2383,7 +2553,7 @@ const UI = {
     this.set(e['hud-obj'], 'text', Game.objective());
     const cap = Fuel.capacity();
     this.bar('fuel', S.fuel/cap, U.num(S.fuel)+' / '+U.num(cap));
-    if (m === 'hub'){ this.set(e['hud-loc'], 'text', S.shipName ? S.shipName : 'Rescue Ship'); this.set(e['hud-sub'], 'text', 'Bridge · Haven orbit · Day '+S.day); }
+    if (m === 'hub'){ this.set(e['hud-loc'], 'text', S.shipName ? S.shipName : 'Rescue Ship'); this.set(e['hud-sub'], 'text', 'Bridge · Haven orbit · Day '+S.day+(S.world===2?' · Stage 2':'')); }
     const inv = m === 'hub' ? S.storage.length : S.cargo.length, capS = Inventory.capacity();
     this.set(e['v-inv'], 'text', m === 'hub' ? String(inv) : inv+'/'+capS);
     this.set(e['v-invl'], 'text', m === 'hub' ? 'IN STORAGE' : 'SAMPLES');
@@ -2723,7 +2893,8 @@ const Achievements = {
     if (a.voss) Dialogue.voss(a.voss, G.state !== 'SHIP_HUB');
     saveGame(); return true;
   },
-  checkPlanets(){ if (PLANETS.filter(p => !p.secret).every(p => S.visited[p.id])) this.unlock('all_planets'); },
+  checkPlanets(){ if (PLANETS.filter(p => !p.secret && (p.world||1) === 1).every(p => S.visited[p.id])) this.unlock('all_planets');
+    if (PLANETS.filter(p => p.world === 2).every(p => S.visited[p.id])) this.unlock('all_moons'); },
 };
 
 const Diary = {
@@ -2765,7 +2936,7 @@ const Upgrades = {
   next(kind){ const lv = { fuel:S.fuelLvl, tank:S.tankLvl, engine:S.engineLvl, suit:S.suitLvl }[kind]; const arr = { fuel:CFG.fuels, tank:CFG.tank, engine:CFG.engine, suit:CFG.suits }[kind];
     return lv+1 < arr.length ? arr[lv+1] : null; },
   anyAffordable(){
-    for (const k of ['fuel','tank','engine','suit']){ const n = this.next(k); if (n && n.price <= S.money) return true; }
+    for (const k of ['fuel','tank','engine','suit']){ if (k === 'suit' && S.suitLvl+1 >= 6 && !Game.stageUnlocked()) continue; const n = this.next(k); if (n && n.price <= S.money) return true; }
     for (const t in CFG.tools){ const n = CFG.tools[t][S.tools[t]]; if (n && n.price <= S.money) return true; }
     return false;
   },
@@ -2824,9 +2995,9 @@ const Upgrades = {
       html += `</div>`;
     } else if (this.tab === 'suit'){
       html += `<div class="note" style="margin-bottom:12px">Each suit level lets you survive new worlds and improves oxygen, protection, speed and carrying capacity.</div><div class="cards">`;
-      CFG.suits.forEach((s,i) => { const st = this.seqState(i, S.suitLvl), cur = CFG.suits[S.suitLvl];
-        const unl = PLANETS.filter(p => p.suit === i && (!p.secret || S.flags.newEarthUnlocked)).map(p => p.name).concat(i===5 && !S.flags.newEarthUnlocked ? ['???'] : []);
-        html += this.card({ name:s.name, icon:['🧑‍🚀','🌡','🫧','☢','🦾','✴'][i], color:s.accent==='#2b2b2b'?'#c8ff3d':s.accent, rar:'Level '+(i+1), price:s.price, state:st, lock:'Requires previous suit', buy:'suit:'+i, legendary:i===5,
+      CFG.suits.forEach((s,i) => { const gated = i >= 6 && !Game.stageUnlocked(); const st = gated ? 'locked' : this.seqState(i, S.suitLvl), cur = CFG.suits[S.suitLvl];
+        const unl = PLANETS.filter(p => p.suit === i && ((!p.secret || S.flags.newEarthUnlocked) && ((p.world||1) === 1 || Game.stageUnlocked()))).map(p => p.name).concat(i===5 && !S.flags.newEarthUnlocked ? ['???'] : []);
+        html += this.card({ name:s.name, icon:['🧑‍🚀','🌡','🫧','☢','🦾','✴','🌌','⚛','🌀'][i], color:s.accent==='#2b2b2b'?'#c8ff3d':s.accent, rar:'Level '+(i+1), price:s.price, state:st, lock: gated ? 'Reach New Earth to unlock Stage 2' : 'Requires previous suit', buy:'suit:'+i, legendary:i>=5,
           stats:`Unlocks <em>${unl.join(', ')}</em><br>O₂ ${s.o2}s · Armor ${Math.round(s.resist*100)}% · Speed ×${s.speed.toFixed(2)} · Slots ${s.slots}<br><span class="muted">${s.desc}</span>`,
           tip:`<b>${s.name}</b><br>${s.desc}<br>Lets you land on: ${unl.join(', ')}.`,
           cmp:`Unlocks <b>${unl.join(', ')}</b> · O₂ ${cur.o2}s <span class="arrow">→</span> <b>${s.o2}s</b> · Slots ${cur.slots} <span class="arrow">→</span> <b>${s.slots}</b> · Armor ${Math.round(cur.resist*100)}% <span class="arrow">→</span> <b>${Math.round(s.resist*100)}%</b>` }); });
@@ -2853,6 +3024,7 @@ const Upgrades = {
     const [kind, a, b] = spec.split(':'); let item, i = +a;
     if (kind === 'tool'){ i = +b; item = CFG.tools[a][i]; if (S.tools[a] !== i) return; }
     else { item = { fuel:CFG.fuels, tank:CFG.tank, engine:CFG.engine, suit:CFG.suits }[kind][i]; const cur = { fuel:S.fuelLvl, tank:S.tankLvl, engine:S.engineLvl, suit:S.suitLvl }[kind]; if (i !== cur+1) return; }
+    if (kind === 'suit' && i >= 6 && !Game.stageUnlocked()) return;
     if (S.money < item.price){ AudioSys.error(); UI.toast('Not enough credits','bad'); return; }
     S.money -= item.price; AudioSys.buy();
     if (kind === 'fuel'){ S.fuelLvl = i; S.fuel = Fuel.capacity(); UI.toast(`<b>${item.name}</b> loaded · tank filled`,'good',item.icon);
@@ -2860,7 +3032,7 @@ const Upgrades = {
     else if (kind === 'tank'){ S.tankLvl = i; UI.toast(`Tank upgraded · capacity ${U.num(item.cap)}`,'good','🛢'); }
     else if (kind === 'engine'){ S.engineLvl = i; UI.toast(`<b>${item.name}</b> installed · max speed ${item.max}`,'good','⚙'); }
     else if (kind === 'suit'){ S.suitLvl = i; Game.applySuit(); const unl = PLANETS.filter(p => p.suit === i && !p.secret).map(p => p.name);
-      UI.toast(`<b>${item.name}</b> equipped`,'good','🧑‍🚀'); Achievements.unlock('first_suit');
+      UI.toast(`<b>${item.name}</b> equipped`,'good','🧑‍🚀'); Achievements.unlock('first_suit'); if (i === 8) Achievements.unlock('suit9');
       if (unl.length) Dialogue.voss(`The ${item.name}. That means ${unl.join(' and ')} ${unl.length>1?'are':'is'} within reach now.`); }
     else { S.tools[a] = i+1; UI.toast(`<b>${item.name}</b> acquired`,'good','🛠'); }
     Game.checkNewEarth(); saveGame(); this.render();
@@ -3391,7 +3563,7 @@ const MapView = {
     grid.rotation.x = -Math.PI/2; grid.position.y = -0.6; s.add(grid); this.grid = grid;
     mesh(new THREE.SphereGeometry(2.2,32,16), glowMat('#ffd890',4), 0,0,0, s);
     s.add(glowSprite('#ffb040', 15, 1.0));
-    this.bodies = {}; this.labels = {}; this.hits = [];
+    this.bodies = {}; this.labels = {}; this.hits = []; this.orbits = {};
     const lab = $('nav-labels'); lab.innerHTML = '';
     const addLabel = (id, text, cls) => { const d = document.createElement('div'); d.className = 'plab '+cls; d.innerHTML = text; lab.appendChild(d); d.addEventListener('pointerdown', e => { e.stopPropagation(); if (id !== 'haven') this.select(id); }); this.labels[id] = d; return d; };
     const orbitLine = (r, center, op) => { const pts = []; for (let i=0;i<=128;i++){ const a = i/128*Math.PI*2; pts.push(V3(Math.cos(a)*r, 0, Math.sin(a)*r).add(center)); }
@@ -3404,8 +3576,8 @@ const MapView = {
     this.bodies.haven = hv; addLabel('haven', "HAVEN · Earth's remains", 'home');
     for (const p of PLANETS){
       const pos = this.posOf(p.id);
-      if (!p.parent && !p.secret) orbitLine(p.map.orbit, V3(), 0.22);
-      if (p.parent) orbitLine(p.map.moonOrbit, this.posOf(p.parent), 0.18);
+      if (!p.parent && !p.secret) this.orbits[p.id] = orbitLine(p.map.orbit, V3(), 0.22);
+      if (p.parent) this.orbits[p.id] = orbitLine(p.map.moonOrbit, this.posOf(p.parent), 0.18);
       const sun = pos.clone().negate().normalize();
       const b = makePlanet(p.look, p.map.size, { seg:40, sun, seed:p.map.orbit||p.map.moonOrbit*7, spin:0.15 });
       b.position.copy(pos); s.add(b); this.bodies[p.id] = b;
@@ -3424,36 +3596,41 @@ const MapView = {
     this.ray = new THREE.Raycaster();
     // pointer controls on the overlay
     const nav = $('nav'); const ptrs = new Map(); let dragDist = 0, pinch0 = 0;
-    nav.addEventListener('pointerdown', e => { if (e.target.closest('.side,.nclose,.plab')) return; ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY }); dragDist = 0; try { nav.setPointerCapture(e.pointerId); } catch(_){} if (ptrs.size === 2){ const [a,b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x-b.x, a.y-b.y); } });
+    nav.addEventListener('pointerdown', e => { if (e.target.closest('.side,.nclose,.nworld,.plab')) return; ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY }); dragDist = 0; try { nav.setPointerCapture(e.pointerId); } catch(_){} if (ptrs.size === 2){ const [a,b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x-b.x, a.y-b.y); } });
     nav.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX-p.x, dy = e.clientY-p.y; p.x = e.clientX; p.y = e.clientY; dragDist += Math.abs(dx)+Math.abs(dy);
       if (ptrs.size === 1){ this.th -= dx*0.006; this.ph = U.clamp(this.ph - dy*0.005, 0.2, 1.45); }
       else if (ptrs.size === 2){ const [a,b] = [...ptrs.values()]; const d = Math.hypot(a.x-b.x, a.y-b.y); if (pinch0) this.radT = U.clamp(this.radT * pinch0/d, 12, 150); pinch0 = d; } });
-    const up = e => { const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (had && dragDist < 6 && e.target.closest && !e.target.closest('.side,.nclose,.plab')) this.pick(e.clientX, e.clientY); };
+    const up = e => { const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (had && dragDist < 6 && e.target.closest && !e.target.closest('.side,.nclose,.nworld,.plab')) this.pick(e.clientX, e.clientY); };
     nav.addEventListener('pointerup', up); nav.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
     nav.addEventListener('wheel', e => { if (e.target.closest('.side')) return; e.preventDefault(); this.radT = U.clamp(this.radT * (e.deltaY > 0 ? 1.12 : 0.89), 12, 150); }, { passive:false });
     $('nav-close').onclick = () => Game.closeModalState();
+    $('nav-world').onclick = () => Game.setWorld((S.world||1) === 1 ? 2 : 1);
   },
   pick(x, y){
     const ndc = new THREE.Vector2(x/innerWidth*2-1, -(y/innerHeight)*2+1); this.ray.setFromCamera(ndc, this.camera);
-    const h = this.ray.intersectObjects(this.hits)[0]; if (h) this.select(h.object.userData.id);
+    const h = this.ray.intersectObjects(this.hits).find(x => (PLANET[x.object.userData.id].world||1) === (S.world||1)); if (h) this.select(h.object.userData.id);
   },
-  unlocked(p){ return p.secret ? S.flags.newEarthUnlocked : S.suitLvl >= p.suit; },
+  unlocked(p){ if (p.secret) return S.flags.newEarthUnlocked; if ((p.world||1) === 2 && !Game.stageUnlocked()) return false; return S.suitLvl >= p.suit; },
   open(){
     if (!this.scene) this.build();
     $('nav').classList.add('open'); Input.exitLock(); UI.prompt(null); UI.setMode('nav');
-    for (const p of PLANETS){ const l = this.labels[p.id], ok = this.unlocked(p);
+    const W = S.world||1;
+    for (const p of PLANETS){ const l = this.labels[p.id], ok = this.unlocked(p), inW = (p.world||1) === W; l.hidden = !inW; if (!inW) continue;
       if (p.secret){ l.hidden = !S.flags.newEarthUnlocked && S.suitLvl < 4; l.className = 'plab secret'; l.innerHTML = ok ? '✦ NEW EARTH' : '✦ ??? SIGNAL'; continue; }
       l.className = 'plab' + (p.parent?' moon':'') + (ok?'':' locked'); l.innerHTML = (ok?'':'🔒 ') + p.name + (ok ? '' : ` <span style="opacity:.7">· Suit Lv ${p.suit+1}</span>`) + (S.visited[p.id] ? '<span class="v">✓</span>' : ''); l.title = ok ? '' : `Suit upgrade required: Level ${p.suit+1}`; }
-    this.bodies.newearth.visible = S.flags.newEarthUnlocked || S.suitLvl >= 4; this.newEarthOrbit.visible = this.bodies.newearth.visible;
+    for (const p of PLANETS){ const show = W === 1 ? (p.world||1) !== 2 : ((p.world||1) === 2 || PLANETS.some(q => q.world === 2 && q.parent === p.id)); this.bodies[p.id].visible = show; if (this.orbits[p.id]) this.orbits[p.id].visible = show; }
+    this.bodies.newearth.visible = W === 1 && (S.flags.newEarthUnlocked || S.suitLvl >= 4); this.newEarthOrbit.visible = this.bodies.newearth.visible;
+    const wb = $('nav-world'); wb.hidden = !Game.stageUnlocked(); wb.textContent = W === 1 ? 'Stage 2 → The outer moons' : '← Back to World 1 (finished)';
+    $('nav-sub').textContent = (W === 2 ? 'STAGE 2 · THE OUTER MOONS' : S.flags.endingSeen ? 'WORLD 1 (FINISHED)' : 'WORLD 1') + ' · Drag to rotate · Scroll / pinch to zoom';
     this.speed = U.clamp(S.lastSpeed||3, 1, 10);
-    this.select(PLANET[S.lastPlanet] && this.unlocked(PLANET[S.lastPlanet]) ? S.lastPlanet : 'mars', true);
+    const lp = PLANET[S.lastPlanet]; this.select(lp && (lp.world||1) === W && this.unlocked(lp) ? S.lastPlanet : (W === 2 ? 'amalthea' : 'mars'), true);
     UI.hint('speed', 'Pick a destination, then set the speed. Faster trips burn <b>much</b> more fuel and raise the risk of events.');
   },
   close(){ $('nav').classList.remove('open'); },
   select(id, quiet){
     const p = PLANET[id]; if (!p) return; this.sel = p; if (!quiet) AudioSys.beep(1500);
     for (const k in this.labels) this.labels[k].classList.toggle('sel', k === id);
-    this.camTT.copy(this.posOf(p.parent || id)); this.radT = p.parent ? 26 : U.clamp(p.map.orbit*1.6, 30, 110);
+    this.camTT.copy(this.posOf(p.parent || id)); this.radT = p.parent ? Math.max(26, (p.map.moonOrbit||0)*3.4) : U.clamp(p.map.orbit*1.6, 30, 110);
     const a = this.posOf('haven'), b = this.posOf(id), arr = this.route.geometry.attributes.position.array, ad = this.route.geometry.attributes.aD.array; let acc = 0, prev = a.clone();
     for (let i=0;i<=64;i++){ const t = i/64; const q = a.clone().lerp(b,t); q.y += Math.sin(t*Math.PI)*Math.min(14, a.distanceTo(b)*0.18); arr[i*3]=q.x; arr[i*3+1]=q.y; arr[i*3+2]=q.z; acc += q.distanceTo(prev); prev = q; ad[i] = acc; }
     this.route.geometry.attributes.position.needsUpdate = true; this.route.geometry.attributes.aD.needsUpdate = true; this.route.geometry.computeBoundingSphere();
@@ -3469,7 +3646,10 @@ const MapView = {
       <div><span>Danger</span><b class="stars">${U.stars(p.danger)}</b></div><div><span>Landings</span><b>${S.visited[p.id]||0}</b></div></div>`;
     if (!ok) html += p.secret ? `<div class="lockbox">🔒 Requires the <b>Quantum Suit</b> (Level 6) and the <b>Dark Matter Core</b>.</div>`
                               : `<div class="lockbox">🔒 Suit upgrade required: <b>Level ${p.suit+1}</b> (${suit.name}).<br><span class="muted">${suit.desc}</span></div>`;
+    if ((S.world||1) === 2){ const sys = [['jupiter','Jupiter'],['saturn','Saturn'],['uranus','Uranus'],['neptune','Neptune']]; const cur = p.parent || p.id;
+      html = `<div class="chips" style="margin:0 0 12px;justify-content:flex-start">${sys.map(([id,n]) => `<button data-sys="${id}" style="${cur===id?'background:rgba(63,240,224,.3);border-color:var(--teal)':''}">${n}</button>`).join('')}</div>` + html; }
     $('nav-info').innerHTML = html;
+    document.querySelectorAll('#nav-info [data-sys]').forEach(b => b.onclick = () => { const q = PLANETS.find(x => x.world === 2 && (x.parent === b.dataset.sys || x.id === b.dataset.sys)); if (q) this.select(q.id); });
     const f = $('nav-foot');
     if (!ok){ f.innerHTML = `<button class="btn orange wide" id="nav-upg">Open suit upgrades</button>`; $('nav-upg').onclick = () => { Game.closeModalState(); setTimeout(() => Game.openUpgrades('suit'), 50); }; return; }
     f.innerHTML = `<div class="spd-head"><span class="spd-name" id="spd-name"></span><span class="spd-val" id="spd-val"></span></div>
@@ -3761,6 +3941,7 @@ const PlanetScene = {
       const dir = V3(...o.dir).normalize(); let g;
       if (o.type === 'saturn') g = makePlanet(PLANET.saturn.look, o.size, { seg:64, sun:sunDir, seed:7, spin:0.004, ring:1 });
       else if (o.type === 'jupiter') g = makePlanet(PLANET.jupiter.look, o.size, { seg:64, sun:sunDir, seed:9, spin:0.006 });
+      else if (o.type === 'uranus') g = makePlanet(PLANET.uranus.look, o.size, { seg:64, sun:sunDir, seed:5, spin:0.006 });
       else if (o.type === 'neptune') g = makePlanet(PLANET.neptune.look, o.size, { seg:64, sun:sunDir, seed:4, spin:0.006 });
       else if (o.type === 'moonlet') g = makePlanet({ type:0, c1:o.color, c2:'#b8b0a8', c3:'#5a5048', atmoI:0 }, o.size, { seg:32, sun:sunDir, seed:o.size });
       else if (o.type === 'remains'){ const r = buildEarthRemains(o.size*0.3); g = r.group; g.userData.update = (dt) => r.update(dt, G.time); }
@@ -4379,9 +4560,9 @@ const EndingScene = {
       <div class="role">In memory of</div><div class="name">Earth</div>
       <div class="quote">Thank you for playing.</div>`;
     this.rollY = innerHeight*0.9;
-    const end = $('credits-end'); end.innerHTML = `<button class="btn gold big" id="cr-ng">Play again · New Game+ ${S.ngPlus+1}</button><button class="btn big" id="cr-title">Title screen</button>`;
+    const end = $('credits-end'); end.innerHTML = `<button class="btn primary big" id="cr-s2">Stage 2 · The outer moons</button><button class="btn gold big" id="cr-ng">Play again · New Game+ ${S.ngPlus+1}</button><button class="btn big" id="cr-title">Title screen</button>`;
     setTimeout(() => { if (G.state === 'ENDING') end.hidden = false; }, 5000);
-    $('cr-ng').onclick = () => Game.newGamePlus(); $('cr-title').onclick = () => Game.go('TITLE');
+    $('cr-s2').onclick = () => Game.enterStage2(); $('cr-ng').onclick = () => Game.newGamePlus(); $('cr-title').onclick = () => Game.go('TITLE');
   },
 };
 
@@ -4537,7 +4718,7 @@ const Game = {
         if (S.storage.length) return `Sell ${S.storage.length} sample${S.storage.length>1?'s':''} at the Storage Crate (back right)`;
         if (S.fuel < Fuel.cost(PLANET.mars, 2)) return 'Refuel at the Upgrade Terminal (left wall)';
         if (Upgrades.anyAffordable() && S.stats.trips > 0) return 'New upgrades available — Upgrade Terminal or press U';
-        return 'Choose a destination at the Navigation Console';
+        return S.world === 2 ? 'Choose an outer moon at the Navigation Console' : 'Choose a destination at the Navigation Console';
       case 'FLIGHT': return G.trip ? `En route to ${PLANET[G.trip.planet].name}` : '';
       case 'RETURN': return 'Returning to Haven';
       case 'SURFACE': { if (PlanetScene.phase !== 'play') return ''; const n = S.cargo.length, cap = Inventory.capacity(), d = Math.round(Math.hypot(PlanetScene.player.pos.x, PlanetScene.player.pos.z));
@@ -4616,6 +4797,21 @@ const Game = {
     $('credits').hidden = true; $('credits-end').hidden = true;
     this.go('SHIP_HUB', { arrival:[{ who:'COMMANDER VOSS', text:`New Earth will keep. There are still survivors drifting out there, and the void got meaner while we were gone. NEW GAME+ ${S.ngPlus}: harder events, richer samples.` }] });
   },
+  stageUnlocked(){ return !!(S.flags.stage2 || S.flags.endingSeen); },
+  setWorld(w){
+    if (w === 2 && !this.stageUnlocked()) return;
+    const first = w === 2 && !S.flags.stage2; if (w === 2) S.flags.stage2 = true;
+    S.world = w; saveGame();
+    UI.toast(w === 2 ? '<b>Stage 2</b><br>The outer moons' : '<b>World 1 (finished)</b><br>Everything is as you left it', 'gold', w === 2 ? '🌌' : '🌍', 4);
+    if (w === 2) Achievements.unlock('stage2');
+    if (G.state === 'NAVIGATION') MapView.open();
+    if (first) Dialogue.say(VOSS.stage2);
+  },
+  enterStage2(){
+    S.flags.stage2 = true; S.world = 2; S.cargo = []; S.fuel = Fuel.capacity(); saveGame();
+    $('credits').hidden = true; $('credits-end').hidden = true; Achievements.unlock('stage2');
+    this.go('SHIP_HUB', { arrival: VOSS.stage2 });
+  },
   checkNewEarth(){
     if (S.flags.newEarthUnlocked || S.suitLvl < 5 || S.fuelLvl < 5) return;
     S.flags.newEarthUnlocked = true; saveGame();
@@ -4625,7 +4821,7 @@ const Game = {
       { who:'COMMANDER VOSS', text:'I\'ve marked it on the holo-map as NEW EARTH. Whenever you\'re ready.' }]);
   },
   applySuit(){
-    for (let i=1;i<=6;i++) document.body.classList.toggle('suit-'+i, S.suitLvl === i-1);
+    for (let i=1;i<=9;i++) document.body.classList.toggle('suit-'+i, S.suitLvl === i-1);
     $('visor-suit').textContent = CFG.suits[S.suitLvl].name;
     if (PlanetScene.arms) PlanetScene.arms.setSuit(S.suitLvl);
     if (OpeningScene.arms) OpeningScene.arms.setSuit(S.suitLvl);
