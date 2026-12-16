@@ -365,7 +365,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #nav .ntitle h2{font-size:20px;letter-spacing:.35em;font-weight:900;color:var(--teal);text-shadow:0 0 16px rgba(63,240,224,.6)}
 #nav .ntitle p{font-size:11px;letter-spacing:.18em;color:var(--muted);margin-top:4px}
 #nav .nclose{position:absolute;left:calc(18px + var(--sal));bottom:calc(18px + var(--sab))}
-#nav .nworld{position:absolute;left:calc(18px + var(--sal));bottom:calc(72px + var(--sab));max-width:min(330px,60vw);white-space:normal}
+#nav .nworld{position:absolute;left:calc(18px + var(--sal));bottom:calc(72px + var(--sab));max-width:min(330px,60vw);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#nav .nworld .btn{white-space:normal;text-align:left}
 #nav .side{position:absolute;right:calc(14px + var(--sar));top:calc(14px + var(--sat));bottom:calc(14px + var(--sab));width:min(390px,94vw);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;animation:pop .35s}
 #nav .sbody{padding:16px 18px;overflow:auto;flex:1;touch-action:pan-y}
@@ -555,7 +556,7 @@ body.touch #bars{top:calc(46% - 30px);width:150px}
 <div id="nav">
   <div class="labels" id="nav-labels"></div>
   <div class="ntitle"><h2>HOLO-NAV</h2><p id="nav-sub">Drag to rotate · Scroll / pinch to zoom · Select a destination</p></div>
-  <button class="btn orange nworld" id="nav-world" hidden></button>
+  <div class="nworld" id="nav-world" hidden></div>
   <button class="btn nclose" id="nav-close">&#10005; Close <kbd>M</kbd></button>
   <div class="side"><div class="sbody" id="nav-info"></div><div class="sfoot" id="nav-foot"></div></div>
 </div>
@@ -1124,6 +1125,81 @@ CFG.achievements.push(
   { id:'stage2',    icon:'🌌', name:'Beyond the Horizon', desc:'Begin Stage 2.', voss:null },
   { id:'all_moons', icon:'🛰', name:'Lord of the Moons',  desc:'Land on every world in Stage 2.', voss:'Every last moon. There is nobody alive who has seen more of the sky.' },
   { id:'suit9',     icon:'🌀', name:'Singularity',        desc:'Buy the Singularity Suit.', voss:'That suit is bending light. Please do not walk into any black holes.' });
+// ----- WORLD 3: the Proxima Centauri system --------------------------
+// Unlocked by owning the last Stage 2 suit. Every world here shows our own
+// solar system ("Sol") high in the sky, plus Alpha Centauri A & B.
+function addW3(o){
+  o.rocks.forEach(([id,name,color,value],t) => { CFG.rocks[id] = { name, tier:t, value, color }; });
+  const objs = (o.objects||[]).concat([{ type:'sol', dir:o.solDir||[0.25,0.82,-0.35], size:520 }, { type:'alphacen', dir:[-0.6,0.42,0.55], size:46 }]);
+  CFG.planets.push({ id:o.id, name:o.name, parent:o.parent, world:3, suit:8, dist:o.dist, g:o.g, temp:o.temp, atmo:o.atmo, danger:o.danger, desc:o.desc,
+    map:o.map, look:o.look, rocks:o.rocks.map(r => r[0]), facts:o.facts,
+    surf:Object.assign({ kind:'terrain', seed:o.seed, amp:7, freq:0.012, oct:5, ridge:0.3, craters:8, craterDepth:4, colors:o.colors,
+      sky:{ space:true, noSun:1, sun:'#ffb090', sunDir:o.sun||[0.4,0.3,-0.85], fog:'#080406', fogD:0.002 },
+      light:{ sun:'#ffb898', sunI:2.6, amb:'#6a4a50', ambI:1.1, ground:'#2a1a1a' }, gravity:o.g, hazards:o.hazards, step:o.step||'dust',
+      objects:objs }, o.surf||{}) });
+}
+addW3({ id:'proxima_d', name:'Proxima d', dist:4.3, g:3.0, temp:'+150 °C', atmo:'None — stripped by flares', danger:5, seed:3101,
+  desc:'The innermost world, scorched by its star every five days. Lava seas glow on the night side.',
+  map:{ orbit:5, ang:1.0, size:0.45 }, look:{ type:3, c1:'#2a1a14', c2:'#5a3a2a', c3:'#ff5a20', atmo:'#000000', atmoI:0 },
+  colors:{ low:'#1e1210', mid:'#4a2e22', high:'#7a5a48', rock:'#120a08' }, sun:[0.3,0.35,-0.85],
+  hazards:['heat','radiation','lavaGeysers'], surf:{ lake:{ level:-2.2, color:'#ff4a10', glow:'#ff3a00', lava:true }, heat:0.9, craters:6 },
+  objects:[{ type:'redsun', dir:[0.3,0.35,-0.85], size:130 }],
+  facts:['Proxima d circles its star in just five days.','It is one of the lightest planets ever found — about a quarter of Earth\'s mass.'],
+  rocks:[['flareglass','Flare Glass','#ff8a5a',6000],['ironrose','Iron Rose','#d84a4a',18000],['dwarfheart','Red Dwarf Heart','#ff2a2a',65000]] });
+addW3({ id:'proxima_b', name:'Proxima b', dist:7.5, g:10.8, temp:'−40 to +30 °C', atmo:'Thin N₂ / O₂', danger:4, seed:3102,
+  desc:'The closest exoplanet to Earth: an "eyeball" world with a frozen night side, a scorched day side, and life glowing along the twilight band.',
+  map:{ orbit:12, ang:4.0, size:0.8 }, look:{ type:4, c1:'#1a3a6a', c2:'#8a5a3a', c3:'#e8e0d8', atmo:'#ff9a7a', atmoI:0.8 },
+  colors:{ low:'#3a4a3a', mid:'#7a5a42', high:'#e8e4dc', rock:'#3a2a22' }, sun:[0.6,0.12,-0.7], step:'grass',
+  hazards:['heat','radiation','lightning'],
+  surf:{ amp:8, ridge:0.35, craters:3, lake:{ level:-2.4, color:'#1a3a5a', glow:'#000000' }, heat:0.4, flora:'#ff4a9a', wildlife:7, wildColor:'#ff7ab0', weather:'snow', weatherAmt:0.2,
+    sky:{ top:'#2a0e1a', hor:'#e07a5a', sun:'#ff7a4a', sunDir:[0.6,0.12,-0.7], fog:'#b86a5a', fogD:0.0085 },
+    light:{ sun:'#ff9a70', sunI:2.4, amb:'#a05a60', ambI:1.6, ground:'#3a1a1a' } },
+  objects:[{ type:'redsun', dir:[0.6,0.12,-0.7], size:170 }, { type:'body', id:'ember', dir:[-0.5,0.5,-0.6], size:40 }],
+  facts:['Proxima b is the closest known exoplanet to Earth.','It is probably tidally locked: one side in endless day, the other in endless night.'],
+  rocks:[['terminatorsoil','Terminator Soil','#8a6a4a',7000],['eyeballice','Eyeball Ice','#bfe8ff',21000],['proximapearl','Proxima Pearl','#ff9ad8',75000]] });
+addW3({ id:'ember', name:'Ember', parent:'proxima_b', dist:7.5, g:1.6, temp:'+60 °C', atmo:'Sulfur haze', danger:5, seed:3103,
+  desc:'Proxima b\'s small volcanic moon, squeezed hot by tides. Sulfur snow falls on rivers of lava.',
+  map:{ moonOrbit:2.2, ang:1.0, size:0.22 }, look:{ type:3, c1:'#3a2a10', c2:'#c89a30', c3:'#ff6a10', atmo:'#000000', atmoI:0 },
+  colors:{ low:'#4a3010', mid:'#b88a30', high:'#f0d070', rock:'#2a1a08' }, sun:[0.4,0.4,-0.8],
+  hazards:['lavaGeysers','radiation'], surf:{ lake:{ level:-2.4, color:'#ff5a10', glow:'#ff4a00', lava:true }, weather:'ash', weatherAmt:0.4 },
+  objects:[{ type:'redsun', dir:[0.4,0.4,-0.8], size:140 }, { type:'body', id:'proxima_b', dir:[-0.3,0.35,-0.88], size:280 }],
+  facts:['Ember is a name we gave it. Nobody else ever got this far.','Tides from Proxima b keep its core molten.'],
+  rocks:[['embercinder','Ember Cinder','#c8743a',6500],['brimstone','Brimstone Crystal','#ffd040',19500],['phoenixstone','Phoenix Stone','#ff5a2a',70000]] });
+addW3({ id:'proxima_belt', name:'Proxima Belt', dist:60, g:1.0, temp:'−120 °C', atmo:'None', danger:4, seed:3104,
+  desc:'A ring of asteroids around the red dwarf. Hop from rock to rock — metal-rich and untouched.',
+  map:{ orbit:20, ang:0.4, size:0.4 }, look:{ type:0, c1:'#3a3430', c2:'#6a5e54', c3:'#9a8c7e', atmo:'#000000', atmoI:0 },
+  colors:{ low:'#3a3430', mid:'#6a5e54', high:'#9a8c7e', rock:'#221e1a' }, sun:[0.5,0.3,-0.8],
+  hazards:['meteors','radiation'], surf:{ kind:'platforms', platforms:28, platColor:'#4a4038', platTop:'#8a7a68' },
+  objects:[{ type:'redsun', dir:[0.5,0.3,-0.8], size:80 }, { type:'body', id:'proxima_b', dir:[-0.4,0.25,-0.88], size:50 }],
+  facts:['Some models of Proxima Centauri predict a dusty belt like this one.','Every rock here is older than the Sun.'],
+  rocks:[['beltore','Belt Ore','#9a8a7a',7500],['palladium','Palladium Nugget','#d8d8e8',22000],['starseed','Star Seed','#ffe08a',80000]] });
+addW3({ id:'proxima_c', name:'Proxima c', dist:220, g:11, temp:'−234 °C', atmo:'None detected', danger:5, seed:3105,
+  desc:'A frozen super-Earth far from its dim star, wrapped in a faint ring. Heavy gravity, deep cold, priceless ice.',
+  map:{ orbit:30, ang:2.8, size:1.1 }, look:{ type:2, c1:'#8a9ab0', c2:'#d8e0ea', c3:'#4a5a7a', atmo:'#9ab8e0', atmoI:0.3, ring:1 },
+  colors:{ low:'#7a8a9e', mid:'#b8c4d4', high:'#eef2f8', rock:'#3a4658' }, sun:[0.4,0.3,-0.85], step:'ice',
+  hazards:['cold','meteors'], surf:{ cold:0.4, frost:0.5, ridge:0.6, amp:9 },
+  objects:[{ type:'redsun', dir:[0.4,0.3,-0.85], size:34 }],
+  facts:['Proxima c is about seven times as massive as Earth.','It takes about five Earth years to circle its star.'],
+  rocks:[['superice','Super-Ice','#c8d8f0',8000],['methaneopal','Methane Opal','#8ab8ff',24000],['cradlegem','Cradle Gem','#e0c8ff',85000]] });
+addW3({ id:'vesper', name:'Vesper', parent:'proxima_c', dist:220, g:1.2, temp:'−210 °C', atmo:'Water vapour plumes', danger:5, seed:3106,
+  desc:'An icy moon of Proxima c with a hidden ocean. Geysers spray into the dark, and something glows beneath the ice.',
+  map:{ moonOrbit:3.2, ang:0.8, size:0.28 }, look:{ type:2, c1:'#a8c8e0', c2:'#f0f6fc', c3:'#3a7ab8', atmo:'#000000', atmoI:0 },
+  colors:{ low:'#8ab0cc', mid:'#d0e4f2', high:'#f8fcff', rock:'#2a5a8a' }, sun:[0.4,0.3,-0.85], step:'ice',
+  hazards:['cryoGeysers','cold'], surf:{ cold:0.4, frost:0.5, cracks:1, wildlife:5, wildColor:'#8affd8' },
+  objects:[{ type:'redsun', dir:[0.4,0.3,-0.85], size:34 }, { type:'body', id:'proxima_c', dir:[0.3,0.4,-0.86], size:320 }],
+  facts:['Vesper means "evening star".','Its geysers may hold the first alien ocean anyone has ever sampled.'],
+  rocks:[['vesperfrost','Vesper Frost','#d8ecff',8500],['tideglass','Tide Glass','#7affe8',25000],['eveningstar','Evening Star','#fff0a8',90000]] });
+addW3({ id:'halcyon', name:'Halcyon', parent:'proxima_c', dist:220, g:1.0, temp:'−220 °C', atmo:'None', danger:5, seed:3107,
+  desc:'A moon that shattered long ago. Its pieces still drift together in orbit — the richest rocks in three systems.',
+  map:{ moonOrbit:4.4, ang:3.6, size:0.26 }, look:{ type:0, c1:'#2a2a38', c2:'#5a5a70', c3:'#a8a8c8', atmo:'#000000', atmoI:0 },
+  colors:{ low:'#2a2a38', mid:'#5a5a70', high:'#a8a8c8', rock:'#16161e' }, sun:[0.4,0.3,-0.85],
+  hazards:['meteors','radiation','magnetic'], surf:{ kind:'platforms', platforms:26, ice:1, platColor:'#3a3a4e', platTop:'#9a9ab8' },
+  objects:[{ type:'redsun', dir:[0.4,0.3,-0.85], size:34 }, { type:'body', id:'proxima_c', dir:[-0.3,0.3,-0.9], size:360 }],
+  facts:['Halcyon was torn apart by Proxima c\'s gravity.','The fragments are slowly becoming a ring.'],
+  rocks:[['shardstone','Shard Stone','#8a8aa8',9000],['voidcrystal','Void Crystal','#b07aff',27000],['halcyonheart','Halcyon Heart','#ffffff',100000]] });
+CFG.achievements.push(
+  { id:'proxima',     icon:'🔭', name:'The Nearest Star',  desc:'Own the Singularity Suit and unlock World 3 — Proxima Centauri.', voss:null },
+  { id:'all_proxima', icon:'🔴', name:'Proxima Pioneer',  desc:'Land on every world around Proxima Centauri.', voss:'Seven new worlds, and the first footprints on all of them are yours.' });
 const PLANETS = CFG.planets;
 // ----- 7 sample types per world: 3 common, 2 uncommon, 2 rare ---------
 // The three hand-written samples stay as they are; four more are derived
@@ -1158,6 +1234,10 @@ const MAP_EXTRA = { haven:{ orbit:13, ang:5.6 } };
 
 // ----- Commander Voss dialogue -------------------------------------
 const VOSS = {
+  world3: [
+    { who:'COMMANDER VOSS', text:'Fold complete. Survivor… look out the window. That red sun is Proxima Centauri.' },
+    { who:'COMMANDER VOSS', text:'Seven worlds circle it, and none of them has ever felt a footstep. Their rocks are worth more than anything back home.' },
+    { who:'COMMANDER VOSS', text:'And if you look up from any of them, you\'ll see a small yellow star. That\'s the Sun. That\'s home. The holo-map can take us back whenever you like.' } ],
   stage2: [
     { who:'COMMANDER VOSS', text:'Survivor… New Earth is safe, and yet the long-range array just lit up: dozens of moons around Jupiter, Saturn, Uranus and Neptune that nobody ever charted.' },
     { who:'COMMANDER VOSS', text:'The Void, Plasma and Singularity suits are at the Upgrade Terminal now. The deeper worlds will cook anything less. Use the buttons on the holo-map to jump between systems.' },
@@ -1289,7 +1369,7 @@ function defaultSave(){
     cargo:[], storage:[], visited:{}, ach:{}, diary:[],
     stats:{ trips:0, earned:0, samples:0, rescues:0, faints:0, play:0, bestSale:0, rares:0, landings:0 },
     market:{}, news:[], day:1, shipName:'', ngPlus:0, world:1,
-    flags:{ openingDone:false, welcomed:false, named:false, newEarthUnlocked:false, endingSeen:false, firstSale:false, stage2:false },
+    flags:{ openingDone:false, welcomed:false, named:false, newEarthUnlocked:false, endingSeen:false, firstSale:false, stage2:false, world3:false, world3Offered:false },
     hints:{}, lastPlanet:'mars', lastSpeed:3, vossTip:0,
   };
 }
@@ -2006,6 +2086,23 @@ function glowTexture(){ // radial soft gradient, shared
   glowTexture.t.userData.shared = true;
   return glowTexture.t;
 }
+function solTexture(){ // our solar system as seen from another star: the Sun plus a visor overlay of its orbits
+  if (solTexture.t) return solTexture.t;
+  solTexture.t = canvasTex(512,512,(g,w,h)=>{
+    const cx = w/2, cy = h/2 - 24, th = -0.25, k = 0.38;
+    const gr = g.createRadialGradient(cx,cy,0,cx,cy,64); gr.addColorStop(0,'rgba(255,252,225,1)'); gr.addColorStop(0.22,'rgba(255,214,130,.75)'); gr.addColorStop(1,'rgba(255,180,80,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx,cy,64,0,7); g.fill();
+    const orb = [[34,'#c8c8c8'],[50,'#f0c878'],[68,'#ff5a4a'],[88,'#e06a3a'],[124,'#e8b888'],[158,'#ecd49a'],[190,'#9ae8f4'],[218,'#6a8aff']];
+    g.lineWidth = 1.6;
+    orb.forEach(([r,c],i) => { g.strokeStyle = 'rgba(120,240,255,.38)'; g.beginPath(); g.ellipse(cx,cy,r,r*k,th,0,7); g.stroke();
+      const a = i*1.73 + 0.5, x = cx + r*Math.cos(a)*Math.cos(th) - k*r*Math.sin(a)*Math.sin(th), y = cy + r*Math.cos(a)*Math.sin(th) + k*r*Math.sin(a)*Math.cos(th);
+      if (i === 2){ g.strokeStyle = '#ff5a4a'; g.lineWidth = 2.5; g.beginPath(); g.arc(x,y,7,0,7); g.stroke(); g.lineWidth = 1.6; }
+      else { g.fillStyle = c; g.beginPath(); g.arc(x,y, i>=4 ? 6 : 4, 0, 7); g.fill(); } });
+    g.textAlign = 'center'; g.fillStyle = '#c8fbff'; g.font = 'bold 30px sans-serif'; g.fillText('SOL · OUR SOLAR SYSTEM', cx, h-58);
+    g.fillStyle = '#ffcf9a'; g.font = '22px sans-serif'; g.fillText('home · 4.24 light-years away', cx, h-24);
+  });
+  solTexture.t.userData.shared = true; return solTexture.t;
+}
 function glowSprite(color, scale, intensity=1){
   const m=new THREE.SpriteMaterial({ map:glowTexture(), color:new THREE.Color(color).multiplyScalar(intensity), blending:THREE.AdditiveBlending, depthWrite:false, transparent:true });
   const s=new THREE.Sprite(m); s.scale.setScalar(scale); return s;
@@ -2583,7 +2680,7 @@ const UI = {
     this.set(e['hud-obj'], 'text', Game.objective());
     const cap = Fuel.capacity();
     this.bar('fuel', S.fuel/cap, U.num(S.fuel)+' / '+U.num(cap));
-    if (m === 'hub'){ this.set(e['hud-loc'], 'text', S.shipName ? S.shipName : 'Rescue Ship'); this.set(e['hud-sub'], 'text', 'Bridge · Haven orbit · Day '+S.day+(S.world===2?' · Stage 2':'')); }
+    if (m === 'hub'){ this.set(e['hud-loc'], 'text', S.shipName ? S.shipName : 'Rescue Ship'); this.set(e['hud-sub'], 'text', 'Bridge · '+(S.world===3?'Proxima orbit':'Haven orbit')+' · Day '+S.day+(S.world===2?' · Stage 2':S.world===3?' · World 3':'')); }
     const inv = m === 'hub' ? S.storage.length : S.cargo.length, capS = Inventory.capacity();
     this.set(e['v-inv'], 'text', m === 'hub' ? String(inv) : inv+'/'+capS);
     this.set(e['v-invl'], 'text', m === 'hub' ? 'IN STORAGE' : 'SAMPLES');
@@ -2902,7 +2999,7 @@ const Market = {
   mult(id){ return S.market[id] || 1; },
   price(id){ return Math.round(ROCKS[id].value * this.mult(id) * (1 + CFG.econ.ngValue*S.ngPlus)); },
   headlines(){
-    const avail = Object.values(ROCKS).filter(r => PLANET[r.planet].suit <= S.suitLvl+1).sort((a,b) => this.mult(b.id)-this.mult(a.id));
+    const avail = Object.values(ROCKS).filter(r => PLANET[r.planet].suit <= S.suitLvl+1 && Game.worldOpen(PLANET[r.planet].world||1)).sort((a,b) => this.mult(b.id)-this.mult(a.id));
     const out = [];
     if (avail.length){
       const hi = avail[0], lo = avail[avail.length-1], hp = Math.round((this.mult(hi.id)-1)*100), lp = Math.round((this.mult(lo.id)-1)*100);
@@ -2924,7 +3021,8 @@ const Achievements = {
     saveGame(); return true;
   },
   checkPlanets(){ if (PLANETS.filter(p => !p.secret && (p.world||1) === 1).every(p => S.visited[p.id])) this.unlock('all_planets');
-    if (PLANETS.filter(p => p.world === 2).every(p => S.visited[p.id])) this.unlock('all_moons'); },
+    if (PLANETS.filter(p => p.world === 2).every(p => S.visited[p.id])) this.unlock('all_moons');
+    if (PLANETS.filter(p => p.world === 3).every(p => S.visited[p.id])) this.unlock('all_proxima'); },
 };
 
 const Diary = {
@@ -3026,7 +3124,7 @@ const Upgrades = {
     } else if (this.tab === 'suit'){
       html += `<div class="note" style="margin-bottom:12px">Each suit level lets you survive new worlds and improves oxygen, protection, speed and carrying capacity.</div><div class="cards">`;
       CFG.suits.forEach((s,i) => { const gated = i >= 6 && !Game.stageUnlocked(); const st = gated ? 'locked' : this.seqState(i, S.suitLvl), cur = CFG.suits[S.suitLvl];
-        const unl = PLANETS.filter(p => p.suit === i && ((!p.secret || S.flags.newEarthUnlocked) && ((p.world||1) === 1 || Game.stageUnlocked()))).map(p => p.name).concat(i===5 && !S.flags.newEarthUnlocked ? ['???'] : []);
+        const unl = PLANETS.filter(p => p.suit === i && ((!p.secret || S.flags.newEarthUnlocked) && ((p.world||1) === 1 || (p.world === 2 && Game.stageUnlocked()) || (p.world === 3 && S.flags.world3)))).map(p => p.name).concat(i===5 && !S.flags.newEarthUnlocked ? ['???'] : []);
         html += this.card({ name:s.name, icon:['🧑‍🚀','🌡','🫧','☢','🦾','✴','🌌','⚛','🌀'][i], color:s.accent==='#2b2b2b'?'#c8ff3d':s.accent, rar:'Level '+(i+1), price:s.price, state:st, lock: gated ? 'Reach New Earth to unlock Stage 2' : 'Requires previous suit', buy:'suit:'+i, legendary:i>=5,
           stats:`Unlocks <em>${unl.join(', ')}</em><br>O₂ ${s.o2}s · Armor ${Math.round(s.resist*100)}% · Speed ×${s.speed.toFixed(2)} · Slots ${s.slots}<br><span class="muted">${s.desc}</span>`,
           tip:`<b>${s.name}</b><br>${s.desc}<br>Lets you land on: ${unl.join(', ')}.`,
@@ -3062,7 +3160,7 @@ const Upgrades = {
     else if (kind === 'tank'){ S.tankLvl = i; UI.toast(`Tank upgraded · capacity ${U.num(item.cap)}`,'good','🛢'); }
     else if (kind === 'engine'){ S.engineLvl = i; UI.toast(`<b>${item.name}</b> installed · max speed ${item.max}`,'good','⚙'); }
     else if (kind === 'suit'){ S.suitLvl = i; Game.applySuit(); const unl = PLANETS.filter(p => p.suit === i && !p.secret).map(p => p.name);
-      UI.toast(`<b>${item.name}</b> equipped`,'good','🧑‍🚀'); Achievements.unlock('first_suit'); if (i === 8) Achievements.unlock('suit9');
+      UI.toast(`<b>${item.name}</b> equipped`,'good','🧑‍🚀'); Achievements.unlock('first_suit'); if (i === 8){ Achievements.unlock('suit9'); Game.checkWorld3(); }
       if (unl.length) Dialogue.voss(`The ${item.name}. That means ${unl.join(' and ')} ${unl.length>1?'are':'is'} within reach now.`); }
     else { S.tools[a] = i+1; UI.toast(`<b>${item.name}</b> acquired`,'good','🛠'); }
     Game.checkNewEarth(); saveGame(); this.render();
@@ -3499,7 +3597,7 @@ const HubScene = {
   updateMarketScreen(){
     const g = this.mktTex.userData.ctx, w=512, h=512; g.fillStyle='#02090f'; g.fillRect(0,0,w,h); g.strokeStyle='#ffd257'; g.lineWidth=4; g.strokeRect(6,6,w-12,h-12);
     g.fillStyle='#ffd257'; g.font='bold 34px monospace'; g.fillText('MARKET',24,52); g.font='18px monospace'; g.fillStyle='#8fb0c0'; g.fillText('Trade Net · Day '+S.day,24,82);
-    const list = Object.values(ROCKS).filter(r => PLANET[r.planet].suit <= S.suitLvl).sort((a,b) => Market.mult(b.id)-Market.mult(a.id)).slice(0,9);
+    const list = Object.values(ROCKS).filter(r => PLANET[r.planet].suit <= S.suitLvl && Game.worldOpen(PLANET[r.planet].world||1)).sort((a,b) => Market.mult(b.id)-Market.mult(a.id)).slice(0,9);
     list.forEach((r,i) => { const m = Market.mult(r.id), y = 128+i*42; g.fillStyle=r.color; g.fillRect(24,y-18,16,16); g.fillStyle='#e2f6ff'; g.font='20px monospace'; g.fillText(r.name.slice(0,18),50,y-3);
       g.fillStyle = m>=1?'#5dff9a':'#ff7a85'; g.textAlign='right'; g.fillText((m>=1?'▲':'▼')+Math.abs(Math.round((m-1)*100))+'%  '+U.money(Market.price(r.id)), w-24, y-3); g.textAlign='left'; });
     this.mktTex.needsUpdate = true;
@@ -3524,7 +3622,7 @@ const HubScene = {
     UI.setMode('hub'); document.body.classList.remove('visor-on'); R.resetFx();
     this.camera.fov = Settings.fov; this.camera.updateProjectionMatrix();
     AudioSys.stopAllLoops(); AudioSys.setLoop('hum', 0.35, 1); Music.set('hub');
-    this.updateCrate(); this.updateMarketScreen(); this.updateLocker(); this.drawPlate();
+    this.updateCrate(); this.updateMarketScreen(); this.updateLocker(); this.drawPlate(); this.setWorldView();
     if (p.resume){ R.fx.fade = 0; Game.resumeLock(); return; }
     this.pos.set(0,0,4.3); this.vel.set(0,0,0); this.yaw = 0; this.pitch = -0.04; R.fx.fade = 1; this.fadeT = 0;
     if (p.fromOpening){
@@ -3536,6 +3634,16 @@ const HubScene = {
     if (!p.fromOpening && Fuel.emergencyCheck()){}
     Game.checkNewEarth();
     UI.hint('hub_walk', Input.touchMode ? 'Use the stick to walk. Tap USE near glowing consoles.' : 'Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. Look at a console and press <kbd>E</kbd> to use it.');
+    Game.checkWorld3();
+  },
+  setWorldView(){
+    const w3 = S.world === 3; this.remains.group.visible = !w3; this.debris.group.visible = !w3;
+    if (w3 && !this.w3view){ const g = this.w3view = new THREE.Group();
+      const star = new THREE.Group(); [['#ffd0b0',70,4],['#ff6a3a',230,2.2],['#ff3010',620,0.6]].forEach(([c,sz,k]) => star.add(glowSprite(c,sz,k))); star.position.set(-140,-10,-600); g.add(star);
+      const pb = makePlanet(PLANET.proxima_b.look, 40, { seg:48, sun:V3(-210,20,-300), seed:4 }); pb.position.set(70,-30,-300); g.add(pb); this.w3planet = pb;
+      const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map:solTexture(), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); sol.scale.setScalar(110); sol.position.set(40,70,-520); g.add(sol);
+      this.scene.add(g); }
+    if (this.w3view) this.w3view.visible = w3;
   },
   welcome(){
     if (S.flags.welcomed){ return; }
@@ -3580,6 +3688,7 @@ const HubScene = {
     this.holoMat.uniforms.uTime.value = t; this.holoLight.intensity = 14 + Math.sin(t*3)*2;
     for (const b of this.blinkers) b.visible = Math.sin(t*1.7 + b.userData.ph*2.3) > -0.2;
     this.padScreen.material.color.setScalar(1.2 + Math.sin(t*2)*0.25);
+    if (this.w3view && this.w3view.visible) this.w3planet.userData.update(dt);
     this.remains.update(dt, t); this.debris.update(dt, t); this.stars.userData.update(t);
     if (this.mannequin) this.mannequin.rotation.y = -Math.PI/2 + Math.sin(t*0.4)*0.4;
     // Voss: idle, breathing, looks at the player, gestures while talking
@@ -3603,7 +3712,7 @@ const HubScene = {
 const MapView = {
   sel:null, speed:3,
   posOf(id){
-    if (id === 'haven'){ const h = MAP_EXTRA.haven; return V3(Math.cos(h.ang)*h.orbit, 0, Math.sin(h.ang)*h.orbit); }
+    if (id === 'haven'){ const h = S.world === 3 ? { orbit:8.5, ang:2.2 } : MAP_EXTRA.haven; return V3(Math.cos(h.ang)*h.orbit, 0, Math.sin(h.ang)*h.orbit); }
     const p = PLANET[id]; if (p.parent){ const pp = this.posOf(p.parent); return pp.add(V3(Math.cos(p.map.ang)*p.map.moonOrbit, 0.2, Math.sin(p.map.ang)*p.map.moonOrbit)); }
     return V3(Math.cos(p.map.ang)*p.map.orbit, 0, Math.sin(p.map.ang)*p.map.orbit);
   },
@@ -3618,18 +3727,19 @@ const MapView = {
         float rad=smoothstep(0.985,1.0,abs(cos(a*12.0)))*0.35; float sweep=smoothstep(0.3,0.0,mod(a-uTime*0.4,6.2832))*0.25;
         float f=(rings+rad+sweep)*smoothstep(64.0,20.0,r); gl_FragColor=vec4(vec3(0.15,0.8,0.75)*f*0.3,f*0.3); }` }));
     grid.rotation.x = -Math.PI/2; grid.position.y = -0.6; s.add(grid); this.grid = grid;
-    mesh(new THREE.SphereGeometry(2.2,32,16), glowMat('#ffd890',4), 0,0,0, s);
-    s.add(glowSprite('#ffb040', 15, 1.0));
+    this.sunMesh = mesh(new THREE.SphereGeometry(2.2,32,16), glowMat('#ffd890',4), 0,0,0, s);
+    this.sunGlow = glowSprite('#ffb040', 15, 1.0); s.add(this.sunGlow);
     this.bodies = {}; this.labels = {}; this.hits = []; this.orbits = {};
     const lab = $('nav-labels'); lab.innerHTML = '';
-    const addLabel = (id, text, cls) => { const d = document.createElement('div'); d.className = 'plab '+cls; d.innerHTML = text; lab.appendChild(d); d.addEventListener('pointerdown', e => { e.stopPropagation(); if (id !== 'haven') this.select(id); }); this.labels[id] = d; return d; };
+    const addLabel = (id, text, cls) => { const d = document.createElement('div'); d.className = 'plab '+cls; d.innerHTML = text; lab.appendChild(d); d.addEventListener('pointerdown', e => { e.stopPropagation(); if (id === 'prox') Game.setWorld(3); else if (id !== 'haven') this.select(id); }); this.labels[id] = d; return d; };
     const orbitLine = (r, center, op) => { const pts = []; for (let i=0;i<=128;i++){ const a = i/128*Math.PI*2; pts.push(V3(Math.cos(a)*r, 0, Math.sin(a)*r).add(center)); }
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color:new THREE.Color(0.25,0.9,0.85), transparent:true, opacity:op })); s.add(l); return l; };
-    orbitLine(MAP_EXTRA.haven.orbit, V3(), 0.25);
+    this.havenOrbit = orbitLine(MAP_EXTRA.haven.orbit, V3(), 0.25);
     const hp = this.posOf('haven');
     const hv = new THREE.Group(); hv.position.copy(hp); s.add(hv);
     mesh(new THREE.SphereGeometry(0.45,16,12), glowMat('#ff5a20',3), 0,0,0, hv); hv.add(glowSprite('#ff4010', 6, 1.4));
     const hr = mesh(new THREE.TorusGeometry(1.0,0.06,6,40), glowMat('#ff7a30',1.5), 0,0,0, hv); hr.rotation.x = Math.PI/2+0.3;
+    this.outpost = mesh(new THREE.OctahedronGeometry(0.7,0), glowMat('#3ff0e0',2.5), 0,0,0, hv); this.outpost.visible = false;
     this.bodies.haven = hv; addLabel('haven', "HAVEN · Earth's remains", 'home');
     for (const p of PLANETS){
       const pos = this.posOf(p.id);
@@ -3642,6 +3752,10 @@ const MapView = {
       addLabel(p.id, p.name, p.parent ? 'moon' : '');
     }
     this.newEarthOrbit = orbitLine(PLANET.newearth.map.orbit, V3(), 0.12);
+    // other stars: our Sun as seen from Proxima, Alpha Centauri A & B, and Proxima as seen from home
+    const solSp = new THREE.Sprite(new THREE.SpriteMaterial({ map:solTexture(), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); solSp.scale.setScalar(24); solSp.position.set(-50,20,-42); s.add(solSp); this.bodies.sol = solSp; addLabel('sol', '☀ SOL · our solar system · 4.24 ly', 'home');
+    const ac = new THREE.Group(), a1 = glowSprite('#fff4d8', 9, 2.4), a2 = glowSprite('#ffc890', 7, 2.0); a1.position.x = -1.6; a2.position.x = 1.6; ac.add(a1, a2); ac.position.set(52,18,-34); s.add(ac); this.bodies.acen = ac; addLabel('acen', 'α CENTAURI A & B', 'home');
+    const px = glowSprite('#ff5a30', 9, 2.2); px.position.set(95,30,105); s.add(px); this.bodies.prox = px; addLabel('prox', '● PROXIMA CENTAURI · 4.24 ly', 'secret');
     // route line (dashed shader)
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(65*3),3)); rg.setAttribute('aD', new THREE.BufferAttribute(new Float32Array(65),1));
     this.route = new THREE.Line(rg, new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{ uTime:{value:0}, uCol:{value:new THREE.Color(1.6,1.0,0.4)} },
@@ -3661,13 +3775,13 @@ const MapView = {
     nav.addEventListener('pointerup', up); nav.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
     nav.addEventListener('wheel', e => { if (e.target.closest('.side')) return; e.preventDefault(); this.radT = U.clamp(this.radT * (e.deltaY > 0 ? 1.12 : 0.89), 12, 150); }, { passive:false });
     $('nav-close').onclick = () => Game.closeModalState();
-    $('nav-world').onclick = () => Game.setWorld((S.world||1) === 1 ? 2 : 1);
+    $('nav-world').onclick = e => { const b = e.target.closest('[data-w]'); if (b) Game.setWorld(+b.dataset.w); };
   },
   pick(x, y){
     const ndc = new THREE.Vector2(x/innerWidth*2-1, -(y/innerHeight)*2+1); this.ray.setFromCamera(ndc, this.camera);
     const h = this.ray.intersectObjects(this.hits).find(x => (PLANET[x.object.userData.id].world||1) === (S.world||1)); if (h) this.select(h.object.userData.id);
   },
-  unlocked(p){ if (p.secret) return S.flags.newEarthUnlocked; if ((p.world||1) === 2 && !Game.stageUnlocked()) return false; return S.suitLvl >= p.suit; },
+  unlocked(p){ if (p.secret) return S.flags.newEarthUnlocked; if ((p.world||1) === 2 && !Game.stageUnlocked()) return false; if (p.world === 3 && !S.flags.world3) return false; return S.suitLvl >= p.suit; },
   open(){
     if (!this.scene) this.build();
     $('nav').classList.add('open'); Input.exitLock(); UI.prompt(null); UI.setMode('nav');
@@ -3675,12 +3789,23 @@ const MapView = {
     for (const p of PLANETS){ const l = this.labels[p.id], ok = this.unlocked(p), inW = (p.world||1) === W; l.hidden = !inW; if (!inW) continue;
       if (p.secret){ l.hidden = !S.flags.newEarthUnlocked && S.suitLvl < 4; l.className = 'plab secret'; l.innerHTML = ok ? '✦ NEW EARTH' : '✦ ??? SIGNAL'; continue; }
       l.className = 'plab' + (p.parent?' moon':'') + (ok?'':' locked'); l.innerHTML = (ok?'':'🔒 ') + p.name + (ok ? '' : ` <span style="opacity:.7">· Suit Lv ${p.suit+1}</span>`) + (S.visited[p.id] ? '<span class="v">✓</span>' : ''); l.title = ok ? '' : `Suit upgrade required: Level ${p.suit+1}`; }
-    for (const p of PLANETS){ const show = W === 1 ? (p.world||1) !== 2 : ((p.world||1) === 2 || PLANETS.some(q => q.world === 2 && q.parent === p.id)); this.bodies[p.id].visible = show; if (this.orbits[p.id]) this.orbits[p.id].visible = show; }
+    for (const p of PLANETS){ const pw = p.world||1, show = W === 1 ? pw === 1 : W === 2 ? (pw === 2 || PLANETS.some(q => q.world === 2 && q.parent === p.id)) : pw === 3; this.bodies[p.id].visible = show; if (this.orbits[p.id]) this.orbits[p.id].visible = show; }
     this.bodies.newearth.visible = W === 1 && (S.flags.newEarthUnlocked || S.suitLvl >= 4); this.newEarthOrbit.visible = this.bodies.newearth.visible;
-    const wb = $('nav-world'); wb.hidden = !Game.stageUnlocked(); wb.textContent = W === 1 ? 'Stage 2 → The outer moons' : '← Back to World 1 (finished)';
-    $('nav-sub').textContent = (W === 2 ? 'STAGE 2 · THE OUTER MOONS' : S.flags.endingSeen ? 'WORLD 1 (FINISHED)' : 'WORLD 1') + ' · Drag to rotate · Scroll / pinch to zoom';
+    const w3 = W === 3, open3 = !!S.flags.world3 || S.suitLvl >= 8;
+    this.sunMesh.material.color.set(w3 ? '#ff6a3a' : '#ffd890').multiplyScalar(4); this.sunGlow.material.color.set(w3 ? '#ff4020' : '#ffb040'); this.sunGlow.scale.setScalar(w3 ? 22 : 15);
+    this.bodies.haven.position.copy(this.posOf('haven')); this.havenOrbit.visible = !w3;
+    this.bodies.haven.children.forEach(c => c.visible = (c === this.outpost) === w3);
+    this.labels.haven.innerHTML = w3 ? 'OUTPOST · your ship' : "HAVEN · Earth's remains";
+    this.bodies.sol.visible = w3; this.labels.sol.hidden = !w3; this.bodies.acen.visible = w3; this.labels.acen.hidden = !w3;
+    this.bodies.prox.visible = !w3 && open3; this.labels.prox.hidden = !(!w3 && open3);
+    const wb = $('nav-world'), opts = [];
+    if (W !== 1) opts.push([1, '← Back to World 1 (finished)']);
+    if (W !== 2 && Game.stageUnlocked()) opts.push([2, W === 1 ? 'Stage 2 → The outer moons' : '← Stage 2 · The outer moons']);
+    if (W !== 3 && open3) opts.push([3, 'World 3 → Proxima Centauri']);
+    wb.hidden = !opts.length; wb.innerHTML = opts.map(([w,t]) => `<button class="btn orange" data-w="${w}">${t}</button>`).join('');
+    $('nav-sub').textContent = (W === 3 ? 'WORLD 3 · PROXIMA CENTAURI' : W === 2 ? 'STAGE 2 · THE OUTER MOONS' : S.flags.endingSeen ? 'WORLD 1 (FINISHED)' : 'WORLD 1') + ' · Drag to rotate · Scroll / pinch to zoom';
     this.speed = U.clamp(S.lastSpeed||3, 1, 10);
-    const lp = PLANET[S.lastPlanet]; this.select(lp && (lp.world||1) === W && this.unlocked(lp) ? S.lastPlanet : (W === 2 ? 'amalthea' : 'mars'), true);
+    const lp = PLANET[S.lastPlanet]; this.select(lp && (lp.world||1) === W && this.unlocked(lp) ? S.lastPlanet : (W === 2 ? 'amalthea' : W === 3 ? 'proxima_b' : 'mars'), true);
     UI.hint('speed', 'Pick a destination, then set the speed. Faster trips burn <b>much</b> more fuel and raise the risk of events.');
   },
   close(){ $('nav').classList.remove('open'); },
@@ -3818,22 +3943,24 @@ const FlightScene = {
     this.burn = T.cost/2; this.fuel0 = S.fuel; this.extra = 0; this.ev = null; this.evDone = null; this.vis = 0; this.drift = false; this.chatter = false; this.off = 0;
     if (this.dest){ this.scene.remove(this.dest.group || this.dest); disposeTree(this.dest.group || this.dest); }
     if (this.mode === 'out'){ const g = makePlanet(this.planet.look, 100, { seg:96, sun:V3(0.35,0.25,1), seed:3 }); g.position.set(26,8,-2600); this.dest = g; this.scene.add(g); }
+    else if (S.world === 3){ const g = new THREE.Group(); [['#ffd0b0',90,4],['#ff6a3a',300,2.2],['#ff3010',800,0.6]].forEach(([c,sz,k]) => g.add(glowSprite(c,sz,k))); g.position.set(-30,-10,-2600); this.dest = { group:g }; this.scene.add(g); }
     else { const r = buildEarthRemains(45); r.group.position.set(-30,-10,-2600); this.dest = r; this.scene.add(r.group); }
     // events
     const risk = Fuel.risk(this.speed), mul = this.mode === 'return' ? 0.5 : 1, list = [];
     if (this.planet.id === 'newearth' && this.mode === 'out') list.push('asteroids','flare','overheat');
     else { if (Math.random() < risk.ast*mul) list.push('asteroids'); if (Math.random() < risk.flare*mul) list.push('flare'); if (Math.random() < risk.over*mul) list.push('overheat'); }
     for (let i=list.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [list[i],list[j]]=[list[j],list[i]]; }
+    if (T.jump){ list.length = 0; this.dur = 26; }
     this.events = list.map((type,i) => ({ type, at: 0.18 + (i+0.5)*(0.62/list.length) + U.rand(-0.04,0.04) }));
     this.camera.position.set(0,0,0); this.camera.rotation.set(0,0,0); this.camera.fov = 72; this.camera.updateProjectionMatrix();
     this.asts.length = 0; this.astMesh.count = 0; this.shield.visible = false;
     UI.setMode('flight'); document.body.classList.remove('visor-on'); R.resetFx(); R.fx.fade = 1; this.fadeT = 0;
-    $('f-from').textContent = this.mode === 'out' ? 'Haven' : this.planet.name; $('f-to').textContent = this.mode === 'out' ? this.planet.name : 'Haven';
+    const home = S.world === 3 ? 'Outpost' : 'Haven'; $('f-from').textContent = this.mode === 'out' ? home : this.planet.name; $('f-to').textContent = T.jump ? 'Proxima Centauri' : this.mode === 'out' ? this.planet.name : home;
     $('f-speed').textContent = CFG.speedNames[this.speed-1] + ' · ' + this.speed;
     AudioSys.stopAllLoops(); AudioSys.setEngine(0.5, this.speed/10); Music.set('flight');
     UI.el.evt.hidden = true; UI.el.tev.hidden = true;
     UI.hint('flight', 'Random events can strike in flight. Follow the on-screen prompts — they cost hull and fuel if you fail.');
-    setTimeout(() => { if (G.state === 'FLIGHT' || G.state === 'RETURN') Dialogue.voss(this.mode === 'out' ? `Course locked: ${this.planet.name}. Engines to ${CFG.speedNames[this.speed-1]}.` : 'Samples secured. Taking us home to Haven.'); }, 1200);
+    setTimeout(() => { if (G.state === 'FLIGHT' || G.state === 'RETURN') Dialogue.voss(T.jump ? 'Fold-space drive engaged. Four point two four light-years to Proxima Centauri. Hold on to something.' : this.mode === 'out' ? `Course locked: ${this.planet.name}. Engines to ${CFG.speedNames[this.speed-1]}.` : (S.world === 3 ? 'Samples secured. Heading back to the outpost.' : 'Samples secured. Taking us home to Haven.')); }, 1200);
   },
   exit(){ AudioSys.setEngine(0,0); UI.el.evt.hidden = true; UI.el.tev.hidden = true; R.fx.tint.setRGB(1,1,1); },
   setEvtHTML(html, good){ const e = UI.el.evt; e.hidden = false; e.className = good ? 'good' : ''; e.innerHTML = html; },
@@ -3981,7 +4108,7 @@ const PlanetScene = {
       s.background = SPACE_TEX; this.stars = makeStarfield(2500); s.add(this.stars);
       const sz = sf.sky.bigSun ? 300 : sf.sky.smallSun ? 50 : 160;
       const sun = glowSprite('#fff4e0', sz, sf.sky.bigSun ? 3.5 : 2.2); sun.position.copy(sunDir).multiplyScalar(1800); s.add(sun);
-      const sun2 = glowSprite('#ffd8a0', sz*3, 0.5); sun2.position.copy(sun.position); s.add(sun2);
+      const sun2 = glowSprite('#ffd8a0', sz*3, 0.5); sun2.position.copy(sun.position); s.add(sun2); sun.visible = sun2.visible = !sf.sky.noSun;
     } else {
       this.stars = null;
       this.skyU = { uTop:{value:this.skyCols.top}, uHor:{value:this.skyCols.hor}, uSun:{value:sunDir}, uSunCol:{value:U.col(sf.sky.sun||'#ffffff')}, uTime:{value:0}, uStorm:{value:0}, uStormCol:{value:U.col(sf.sky.fog)} };
@@ -4005,6 +4132,10 @@ const PlanetScene = {
       const dir = V3(...o.dir).normalize(); let g;
       if (o.type === 'saturn') g = makePlanet(PLANET.saturn.look, o.size, { seg:64, sun:sunDir, seed:7, spin:0.004, ring:1 });
       else if (o.type === 'jupiter') g = makePlanet(PLANET.jupiter.look, o.size, { seg:64, sun:sunDir, seed:9, spin:0.006 });
+      else if (o.type === 'redsun'){ g = new THREE.Group(); [['#ffd8c0',o.size*2.2,4],['#ff6a3a',o.size*6,2.2],['#ff3010',o.size*15,0.5]].forEach(([c,sz,k]) => { const x = glowSprite(c,sz,k); x.material.fog = false; g.add(x); }); }
+      else if (o.type === 'sol'){ g = new THREE.Group(); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:solTexture(), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false })); sp.scale.setScalar(o.size); g.add(sp); }
+      else if (o.type === 'alphacen'){ g = new THREE.Group(); const a = glowSprite('#fff4d8', o.size, 3), b = glowSprite('#ffc890', o.size*0.8, 2.6); a.position.x = -o.size*0.4; b.position.x = o.size*0.4; [a,b].forEach(x => { x.material.fog = false; g.add(x); }); }
+      else if (o.type === 'body') g = makePlanet(PLANET[o.id].look, o.size, { seg:48, sun:sunDir, seed:o.size, spin:0.004 });
       else if (o.type === 'uranus') g = makePlanet(PLANET.uranus.look, o.size, { seg:64, sun:sunDir, seed:5, spin:0.006 });
       else if (o.type === 'neptune') g = makePlanet(PLANET.neptune.look, o.size, { seg:64, sun:sunDir, seed:4, spin:0.006 });
       else if (o.type === 'moonlet') g = makePlanet({ type:0, c1:o.color, c2:'#b8b0a8', c3:'#5a5048', atmoI:0 }, o.size, { seg:32, sun:sunDir, seed:o.size });
@@ -4190,6 +4321,11 @@ const PlanetScene = {
       const g = new THREE.CylinderGeometry(0.25, 0.55, 3.6, 6); g.translate(0, 1.8, 0);
       fill(g, rockM, 45, 0.6, 2.4, { upright:true, pow:1.7, sy:1.3, col:midCol, col2:hiCol, collide:1.2, rad:0.55 });
     }
+    if (sf.flora){ // glowing alien plants
+      const st = new THREE.CylinderGeometry(0.05,0.09,1.2,6); st.translate(0,0.6,0); const cap = new THREE.SphereGeometry(0.32,10,6,0,Math.PI*2,0,Math.PI/2); cap.scale(1,0.6,1); cap.translate(0,1.2,0);
+      const fm = new THREE.MeshStandardMaterial({ color:'#ffffff', emissive:new THREE.Color(sf.flora), emissiveIntensity:0.7, roughness:0.5, flatShading:true });
+      fill(mergeGeos([st, cap]), fm, 170, 0.5, 1.8, { upright:true, pow:1.5, col:new THREE.Color(sf.flora), col2:new THREE.Color('#ffffff') });
+    }
     this.buildPadProps();
   },
   buildPadProps(){
@@ -4289,7 +4425,7 @@ const PlanetScene = {
     if (H.rain){ const h = H.rain; h.t -= dt; if (h.t <= 0){ h.on = !h.on; h.t = h.on ? U.rand(22,32) : U.rand(25,40); if (h.on) UI.toast(h.acid ? 'Acid rain! Suit corroding' : 'Methane rain','warn','🌧'); }
       h.k = U.damp(h.k, h.on ? 1 : 0, 0.8, dt); rainA = h.k; if (h.acid && h.k > 0.2){ dmg += 0.6*h.k; warn = 'Acid rain — find cover in the ship'; }
       AudioSys.setLoop('rain', h.k*0.35, 0.5); this.rain.update(dt, this.camera, h.k); }
-    if (H.heat){ const h = H.heat; h.t -= dt; if (h.t <= 0){ h.on = !h.on; h.t = h.on ? 12 : U.rand(25,38); if (h.on){ UI.toast('Solar heat surge!','warn','🔥'); AudioSys.alarm(); } }
+    if (H.heat){ const h = H.heat; h.t -= dt; if (h.t <= 0){ h.on = !h.on; h.t = h.on ? 12 : U.rand(25,38); if (h.on){ UI.toast(this.planet.world === 3 ? 'Stellar flare from Proxima!' : 'Solar heat surge!','warn','🔥'); AudioSys.alarm(); } }
       h.k = U.damp(h.k, h.on ? 1 : 0, 1.2, dt); const hm = (sf.heat||0.5) * (S.suitLvl >= 1 ? 0.6 : 1); dmg += hm*(0.08 + h.k*1.9); heatA += h.k*1.0; if (h.k > 0.3) warn = 'Heat surge — return to the ship shade'; }
     if (H.rad){ const k = S.suitLvl >= 3 ? 0.3 : 1; dmg += 0.25*k; H.rad.t -= dt; if (H.rad.t <= 0){ H.rad.t = U.rand(0.04, 0.4/k); AudioSys.geiger(); } glitch += 0.06*k; if (!warn){ warn = 'Radiation — limit your exposure'; info = true; } }
     if (H.mag){ const h = H.mag; h.t -= dt; if (h.t <= 0){ h.on = !h.on; h.t = h.on ? 15 : U.rand(25,40); if (h.on) UI.toast('Magnetic storm — instruments unreliable','warn','🧲'); }
@@ -4842,9 +4978,9 @@ const Game = {
         if (S.storage.length) return `Sell ${S.storage.length} sample${S.storage.length>1?'s':''} at the Storage Crate (back right)`;
         if (S.fuel < Fuel.cost(PLANET.mars, 2)) return 'Refuel at the Upgrade Terminal (left wall)';
         if (Upgrades.anyAffordable() && S.stats.trips > 0) return 'New upgrades available — Upgrade Terminal or press U';
-        return S.world === 2 ? 'Choose an outer moon at the Navigation Console' : 'Choose a destination at the Navigation Console';
-      case 'FLIGHT': return G.trip ? `En route to ${PLANET[G.trip.planet].name}` : '';
-      case 'RETURN': return 'Returning to Haven';
+        return S.world === 3 ? 'Choose a Proxima world at the Navigation Console' : S.world === 2 ? 'Choose an outer moon at the Navigation Console' : 'Choose a destination at the Navigation Console';
+      case 'FLIGHT': return G.trip ? (G.trip.jump ? 'Fold-space jump to Proxima Centauri' : `En route to ${PLANET[G.trip.planet].name}`) : '';
+      case 'RETURN': return S.world === 3 ? 'Returning to the outpost' : 'Returning to Haven';
       case 'SURFACE': { if (PlanetScene.phase !== 'play') return ''; const n = S.cargo.length, cap = Inventory.capacity(), d = Math.round(Math.hypot(PlanetScene.player.pos.x, PlanetScene.player.pos.z));
         return Inventory.full() ? `Bag full — return to the ship (${d} m)` : `Collect samples ${n}/${cap} · Ship ${d} m`; }
     } return '';
@@ -4872,6 +5008,7 @@ const Game = {
   },
   arrive(){
     const T = G.trip; S.day += T.days;
+    if (T.jump){ S.flags.world3 = true; S.world = 3; G.trip = null; saveGame(); this.go('SHIP_HUB', { arrival: VOSS.world3 }); return; }
     if (T.planet === 'newearth'){ this.go('ENDING'); return; }
     this.go('LANDING');
   },
@@ -4922,14 +5059,38 @@ const Game = {
     this.go('SHIP_HUB', { arrival:[{ who:'COMMANDER VOSS', text:`New Earth will keep. There are still survivors drifting out there, and the void got meaner while we were gone. NEW GAME+ ${S.ngPlus}: harder events, richer samples.` }] });
   },
   stageUnlocked(){ return !!(S.flags.stage2 || S.flags.endingSeen); },
+  worldOpen(w){ return w === 1 || (w === 2 && this.stageUnlocked()) || (w === 3 && !!S.flags.world3); },
   setWorld(w){
-    if (w === 2 && !this.stageUnlocked()) return;
+    if (w === 3 && !S.flags.world3){ if (S.suitLvl >= 8) this.startJump(); else UI.toast('World 3 needs the Singularity Suit','warn','🔭'); return; }
+    if (!this.worldOpen(w)) return;
     const first = w === 2 && !S.flags.stage2; if (w === 2) S.flags.stage2 = true;
     S.world = w; saveGame();
-    UI.toast(w === 2 ? '<b>Stage 2</b><br>The outer moons' : '<b>World 1 (finished)</b><br>Everything is as you left it', 'gold', w === 2 ? '🌌' : '🌍', 4);
+    const T = { 1:['<b>World 1 (finished)</b><br>Everything is as you left it','🌍'], 2:['<b>Stage 2</b><br>The outer moons','🌌'], 3:['<b>World 3</b><br>Proxima Centauri','🔴'] }[w];
+    UI.toast(T[0], 'gold', T[1], 4);
     if (w === 2) Achievements.unlock('stage2');
     if (G.state === 'NAVIGATION') MapView.open();
+    if (HubScene.scene) HubScene.setWorldView();
     if (first) Dialogue.say(VOSS.stage2);
+  },
+  // owning the last Stage 2 suit unlocks World 3 (once): achievement + a choice
+  checkWorld3(){
+    if (S.suitLvl < 8 || S.flags.world3Offered) return;
+    if (typeof MP !== 'undefined' && MP.active && !MP.host) return;
+    S.flags.world3Offered = true; Achievements.unlock('proxima'); saveGame();
+    setTimeout(() => {
+      if (G.confirmOpen) return;
+      UI.confirm('🔭 Achievement · The Nearest Star', `You own the <b>Singularity Suit</b> — the best gear in the whole solar system.<br><br>The long-range array has locked onto something 4.24 light-years away: <b>seven worlds around Proxima Centauri</b>.`,
+        'Go to World 3', () => this.startJump(), 'Keep searching', () => UI.toast('World 3 is waiting on the holo-map whenever you are ready.','info','🔭'));
+    }, 1500);
+  },
+  startJump(){
+    if (typeof MP !== 'undefined' && MP.guestBlock()) return;
+    const okHub = G.state === 'SHIP_HUB' || G.state === 'NAVIGATION' || (MODAL_STATES.includes(G.state) && this.modalPrev !== 'SURFACE');
+    if (!okHub){ UI.toast('Board the ship first — the jump starts from the bridge.','warn','🔭'); return; }
+    if (G.modal) UI.closeModal(true);
+    G.trip = { planet:'proxima_b', speed:10, cost:0, days:30, hull:100, events:[], samples:0, rare:0, value:0, outcome:'ok', jump:true };
+    S.cargo = [];
+    this.go('FLIGHT', { mode:'out' });
   },
   enterStage2(){
     S.flags.stage2 = true; S.world = 2; S.cargo = []; S.fuel = Fuel.capacity(); saveGame();
